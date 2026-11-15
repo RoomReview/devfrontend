@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDownUp, ChevronDown, ChevronLeft, ChevronRight, Home, Plus, Shield, Star, TrendingUp } from 'lucide-react';
 import { H1, Body, Small } from '../components/common/Typography';
 import Button from '../components/common/Button';
 import heroImage from '@img/city.webp';
-import { postcodeAreaReportPath, postcodePath, postcodeReviewPath, type PostcodeReviewAction } from '@/utils/helpers';
+import { isValidPostcode, postcodeAreaReportPath, postcodePath, postcodeReviewPath, type PostcodeReviewAction } from '@/utils/helpers';
 import { postcodeService, type PostcodeListItem, type PostcodeSort } from '@/services/postcode.service';
 import { trackAnalyticsEvent } from '@/lib/cookieConsent';
 import SeoMetadata from '@/components/common/SeoMetadata';
@@ -26,6 +26,7 @@ type PropertyValueFilter = 'all' | 'under-500k' | '500k-1m' | 'over-1m';
 type RatingFilter = 'all' | '4-plus' | '3-plus' | 'unrated';
 
 const PostcodeSearchPage = () => {
+  const navigate = useNavigate();
   const [postcode, setPostcode] = useState('');
   const [outcodePrefix, setOutcodePrefix] = useState('');
   const [postcodes, setPostcodes] = useState<PostcodeListItem[]>([]);
@@ -91,6 +92,11 @@ const PostcodeSearchPage = () => {
   const handleSearch = (event: React.FormEvent) => {
     event.preventDefault();
     const trimmed = postcode.trim();
+    if (isValidPostcode(trimmed)) {
+      trackAnalyticsEvent('postcode_search');
+      navigate(postcodePath(trimmed));
+      return;
+    }
     setOutcodePrefix(getOutcodePrefix(trimmed));
     setCurrentPage(1);
     if (trimmed) trackAnalyticsEvent('postcode_search');
@@ -127,8 +133,15 @@ const PostcodeSearchPage = () => {
                 id="postcode-search"
                 type="text"
                 value={postcode}
-                onChange={(event) => setPostcode(event.target.value)}
-                placeholder="Filter by postcode or area (e.g. SW1A)"
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setPostcode(value);
+                  if (isValidPostcode(value.trim())) {
+                    trackAnalyticsEvent('postcode_search');
+                    navigate(postcodePath(value));
+                  }
+                }}
+                placeholder="Filter by postcode (e.g. SW1A)"
                 className="w-full rounded-[18px] border border-[#D9D5D0] bg-white px-5 py-4 text-base text-[#1A2B3C] placeholder:text-gray-400 focus:outline-none shadow-sm"
               />
               <Button type="submit" className="w-full sm:w-auto" variant="primary">

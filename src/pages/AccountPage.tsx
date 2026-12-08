@@ -533,7 +533,9 @@ const AccountPage = () => {
               <H3 className="text-[#1A2B3C] mb-3">Report plan</H3>
               <Body>
                 {billing?.subscription?.status === "ACTIVE"
-                  ? `Your subscription adds ${billing.monthlyReportAllowance} shared reports each month. Unused reports roll over.`
+                  ? billing.subscription.cycleAllowance
+                    ? `Your subscription includes ${billing.monthlyReportAllowance} shared reports per billing cycle. Unused subscription reports expire at the end of each cycle.`
+                    : `Your subscription adds ${billing.monthlyReportAllowance} shared reports each month. Unused reports roll over.`
                   : billing?.earlyAccessDiscountEligible
                     ? "Early access gives you 50% off your first subscription month when you add a payment card. Renewals are at the full price."
                     : (billing?.creditsBalance ?? 0) > 0
@@ -543,10 +545,17 @@ const AccountPage = () => {
               <p className="mt-2 text-sm font-semibold text-[#1A2B3C]">
                 Available {canManageTeam ? "shared " : ""}reports:{" "}
                 {billing?.creditsBalance ?? 0}
-                {billing?.subscription?.status === "ACTIVE"
+                {billing?.subscription?.status === "ACTIVE" && !billing.subscription.cycleAllowance
                   ? ` · ${billing.monthlyReportAllowance} added monthly`
                   : ""}
               </p>
+              {billing?.subscription?.cycleAllowance && billing.cycleEndsAt && (
+                <p className="mt-1 text-sm text-slate-600">
+                  Subscription reports remaining: {billing.cycleReportsRemaining ?? 0}
+                  {" · Expires "}
+                  {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(billing.cycleEndsAt))}
+                </p>
+              )}
               {billing?.earlyAccessDiscountEligible && (
                 <p className="mt-2 text-sm font-semibold text-[#A20B0B]">
                   Early access offer: 50% off your first subscription month, then
@@ -622,8 +631,7 @@ const AccountPage = () => {
                       <>
                         {team?.seatLimit === 0 && (
                           <Body className="text-[#8B0202]">
-                            An active team subscription is required to invite
-                            people.{" "}
+                            Your account has no available team seats.{" "}
                             <Link
                               to="/pricing"
                               className="font-semibold underline"

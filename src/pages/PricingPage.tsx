@@ -1,43 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Building2, Check, Star, UserRound, UsersRound } from 'lucide-react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/components/common/Toast';
 import { paymentService, type BillingStatus } from '@/services/payment.service';
 import { extractApiError } from '@/utils/apiError';
-
-type PricingPlanId = 'individual' | 'small-team' | 'branch';
-
-const plans = [
-  {
-    id: 'individual' as const,
-    people: 1,
-    total: 35,
-    monthlyReports: 10,
-    name: 'Individual Agent',
-    description: 'For independent agents and negotiators.',
-    Icon: UserRound,
-  },
-  {
-    id: 'small-team' as const,
-    people: 5,
-    total: 149,
-    monthlyReports: 25,
-    name: 'Small Team',
-    description: 'For growing agencies and small teams.',
-    Icon: UsersRound,
-    popular: true,
-  },
-  {
-    id: 'branch' as const,
-    people: 10,
-    total: 249,
-    monthlyReports: 50,
-    name: 'Branch',
-    description: 'For established agencies and multiple branches.',
-    Icon: Building2,
-  },
-];
+import { queryKeys } from '@/lib/queryKeys';
 
 const planFeatures = [
   'RoomReview scores and local comparisons',
@@ -52,17 +21,19 @@ const formatPrice = (amount: number) =>
     maximumFractionDigits: 2,
   }).format(amount);
 
-const isPricingPlanId = (value: string | null): value is PricingPlanId =>
-  plans.some((plan) => plan.id === value);
-
 const PricingPage = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { isAuthenticated, loading: authLoading } = useAuth();
   const { showToast } = useToast();
-  const [processingPlan, setProcessingPlan] = useState<PricingPlanId | null>(null);
+  const [processingPlan, setProcessingPlan] = useState<string | null>(null);
   const [earlyAccessDiscountEligible, setEarlyAccessDiscountEligible] = useState(false);
-  const handledCheckoutPlan = useRef<PricingPlanId | null>(null);
+  const handledCheckoutPlan = useRef<string | null>(null);
+  const planQuery = useQuery({
+    queryKey: queryKeys.subscriptionPlans,
+    queryFn: paymentService.getSubscriptionPlans,
+  });
+  const plans = planQuery.data;
 
   useEffect(() => {
     if (authLoading || !isAuthenticated) return;
@@ -79,7 +50,7 @@ const PricingPage = () => {
     };
   }, [authLoading, isAuthenticated, showToast]);
 
-  const startCheckout = useCallback(async (planId: PricingPlanId) => {
+  const startCheckout = useCallback(async (planId: string) => {
     setProcessingPlan(planId);
     try {
       const checkoutUrl = await paymentService.createSubscriptionCheckout(planId);
@@ -97,7 +68,8 @@ const PricingPage = () => {
 
   useEffect(() => {
     const planId = searchParams.get('checkoutPlan');
-    if (authLoading || !isAuthenticated || !isPricingPlanId(planId) || handledCheckoutPlan.current === planId) {
+    if (authLoading || !isAuthenticated || !planId || !plans?.some((plan) => plan.id === planId)
+      || handledCheckoutPlan.current === planId) {
       return;
     }
 
@@ -106,11 +78,11 @@ const PricingPage = () => {
     nextSearchParams.delete('checkoutPlan');
     setSearchParams(nextSearchParams, { replace: true });
     void startCheckout(planId);
-  }, [authLoading, isAuthenticated, searchParams, setSearchParams, startCheckout]);
+  }, [authLoading, isAuthenticated, plans, searchParams, setSearchParams, startCheckout]);
 
-  const handleBuySubscription = (planId: PricingPlanId) => {
+  const handleBuySubscription = (planId: string) => {
     if (!isAuthenticated) {
-      navigate(`/login?subscriptionPlan=${planId}`);
+      navigate(`/login?subscriptionPlan=${encodeURIComponent(planId)}`);
       return;
     }
     void startCheckout(planId);
@@ -134,11 +106,22 @@ const PricingPage = () => {
         </a>
       </section>
 
-      <div id="pricing-plans" className="mt-10 grid scroll-mt-8 items-stretch gap-5 md:grid-cols-3 md:gap-4">
-        {plans.map(({ id, people, total, monthlyReports, name, description, Icon, popular }) => (
+      <div id="pricing-plans" className="mt-10 grid scroll-mt-8 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {planQuery.isPending && <p role="status" className="col-span-full text-center text-slate-600">Loading subscription plans…</p>}
+        {planQuery.isError && (
+          <div className="col-span-full text-center">
+            <p role="alert" className="text-red-700">Subscription plans could not be loaded.</p>
+            <button type="button" className="mt-2 underline" onClick={() => void planQuery.refetch()}>Try again</button>
+          </div>
+        )}
+        {plans?.map(({ id, users, amount, monthlyReports, name }) => {
+          const Icon = id === 'individual' ? UserRound : id === 'branch' ? Building2 : UsersRound;
+          const popular = id === 'small-team';
+          const total = amount / 100;
+          return (
           <section
-            key={people}
-            aria-labelledby={`plan-${people}-title`}
+            key={id}
+            aria-labelledby={`plan-${id}-title`}
             className={`relative flex min-h-[400px] flex-col rounded-2xl border bg-white px-5 pb-5 pt-6 shadow-sm sm:px-6 md:min-h-[410px] ${
               popular
                 ? 'border-[#A20B0B] md:scale-[1.025] md:shadow-md'
@@ -157,10 +140,9 @@ const PricingPage = () => {
                 <Icon className="h-6 w-6" aria-hidden="true" />
               </span>
               <div>
-                <h2 id={`plan-${people}-title`} className="font-bold text-[#1A2B3C]">
+                <h2 id={`plan-${id}-title`} className="font-bold text-[#1A2B3C]">
                   {name}
                 </h2>
-                <p className="mt-0.5 text-xs leading-4 text-slate-500">{description}</p>
               </div>
             </div>
 
@@ -176,10 +158,10 @@ const PricingPage = () => {
               </span>
             </p>
             <p className="mt-3 text-sm font-bold text-[#1A2B3C]">
-              Reports included per month: {monthlyReports}
+              {monthlyReports} reports per billing cycle
             </p>
             <p className="mt-1 text-xs leading-5 text-slate-500">
-              Shared across the account owner and team; unused reports roll over.
+              Unused reports expire at the end of each billing cycle.
             </p>
             {earlyAccessDiscountEligible && (
               <p className="mt-2 text-xs font-semibold text-[#A20B0B]">
@@ -190,9 +172,7 @@ const PricingPage = () => {
             <ul className="mt-3 space-y-2 text-xs leading-4 text-slate-600 sm:text-sm">
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#B23A3A]" aria-hidden="true" />
-                {people === 1
-                  ? '1 invited team member, plus the account owner'
-                  : `Up to ${people} invited team members, plus the account owner`}
+                {users === 1 ? '1 user' : `Up to ${users} users, including the account owner`}
               </li>
               <li className="flex items-center gap-2">
                 <Check className="h-4 w-4 shrink-0 text-[#B23A3A]" aria-hidden="true" />
@@ -218,13 +198,14 @@ const PricingPage = () => {
               {processingPlan === id ? 'Redirecting to checkout...' : 'Buy Subscription'}
             </button>
           </section>
-        ))}
+          );
+        })}
       </div>
 
       <aside className="mt-6 flex flex-col items-center justify-center gap-2 border-t border-[#E5DCD5] pt-4 text-center text-xs leading-5 text-slate-600 sm:flex-row sm:gap-3">
         <UsersRound className="h-5 w-5 shrink-0 text-[#B23A3A]" aria-hidden="true" />
         <p>
-          Each plan includes the shown number of invited team members; the account owner does not use a seat. Need more than 10 team members?{' '}
+          Need more than 10 users?{' '}
           <Link to="/contact" className="font-semibold text-[#A20B0B] underline underline-offset-2">
             Contact us for agency pricing
           </Link>

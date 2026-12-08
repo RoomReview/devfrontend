@@ -11,6 +11,8 @@
  */
 
 export const queryKeys = {
+  subscriptionPlans: ['subscription-plans'] as const,
+
   /** Authenticated user profile from /auth/me */
   me: ['me'] as const,
 

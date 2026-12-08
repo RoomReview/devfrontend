@@ -16,14 +16,25 @@ export interface BillingStatus {
   trialActive: boolean;
   creditsBalance: number;
   monthlyReportAllowance: number;
+  cycleReportsRemaining: number | null;
+  cycleEndsAt: string | null;
   earlyAccessDiscountEligible: boolean;
   subscription: {
     status: 'INCOMPLETE' | 'ACTIVE' | 'PAST_DUE' | 'CANCELED' | 'UNPAID';
     planId?: string | null;
     seatLimit: number;
+    cycleAllowance: boolean;
     currentPeriodEnd: string | null;
     cancelAtPeriodEnd: boolean;
   } | null;
+}
+
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  users: number;
+  monthlyReports: number;
+  amount: number;
 }
 
 export interface CheckoutConfirmation {
@@ -77,6 +88,10 @@ export const ensureReportCreditsAvailable = async (isAuthenticated: boolean): Pr
 };
 
 export const paymentService = {
+  getSubscriptionPlans: async (): Promise<SubscriptionPlan[]> => {
+    const response = await apiClient.get<{ data: SubscriptionPlan[] }>('/payments/subscription/plans');
+    return response.data.data;
+  },
   createCheckout: async (reportId: string): Promise<CheckoutResponse> => {
     const response = await apiClient.post<{ data: CheckoutResponse }>(`/payments/reports/${reportId}/checkout`);
     return response.data.data;
@@ -97,7 +112,7 @@ export const paymentService = {
     return response.data.data;
   },
 
-  createSubscriptionCheckout: async (planId?: 'individual' | 'small-team' | 'branch'): Promise<string | null> => {
+  createSubscriptionCheckout: async (planId?: string): Promise<string | null> => {
     const response = await apiClient.post<{ data: { checkoutUrl: string | null } }>(
       '/payments/subscription/checkout',
       planId ? { planId } : {},

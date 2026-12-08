@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
         '@utils': path.resolve(import.meta.dirname, './src/utils'),
         '@types': path.resolve(import.meta.dirname, './src/types'),
         '@context': path.resolve(import.meta.dirname, './src/context'),
-        '@img': path.resolve(import.meta.dirname, '../img'),
+        '@img': path.resolve(import.meta.dirname, './img'),
       },
     },
     server: {

@@ -8,7 +8,7 @@ import thirdImage from '@img/Tenant tips & Area highlights3.jpg';
 import { BarChart3, Bus, Home, Search, Shield, Star, ThumbsDown, ThumbsUp, TreePine, User, Users } from 'lucide-react';
 import { boroughService } from '@/services/borough.service';
 import type { BoroughApiResponse } from '@/types/borough.types';
-import type { PostcodeReviewAction } from '@/utils/helpers';
+import { isValidPostcode, normalizePostcode, postcodePath, type PostcodeReviewAction } from '@/utils/helpers';
 import SeoMetadata from '@/components/common/SeoMetadata';
 
 export const LandingPage: FC = () => {
@@ -38,9 +38,19 @@ export const LandingPage: FC = () => {
     void loadDashboardData();
   }, []);
 
-  const handleBoroughSearch = () => {
+  const handleLocationSearch = () => {
     const trimmedQuery = searchQuery.trim();
     if (!trimmedQuery) return;
+
+    const postcode = normalizePostcode(trimmedQuery);
+    if (isValidPostcode(postcode)) {
+      navigate(postcodePath(postcode.replace(/\s/g, '').replace(/(.{3})$/, ' $1')));
+      return;
+    }
+    if (/^[A-Z]{1,2}\d[A-Z\d]?$/.test(postcode)) {
+      navigate(`/postcode-search?q=${encodeURIComponent(postcode)}`);
+      return;
+    }
 
     const normalizedQuery = trimmedQuery.toLowerCase();
     const exactMatch = boroughs.find((borough) => (
@@ -53,17 +63,17 @@ export const LandingPage: FC = () => {
       return;
     }
 
-    const partialMatch = boroughs.find((borough) => (
+    const partialMatches = boroughs.filter((borough) => (
       borough.name.toLowerCase().includes(normalizedQuery)
       || borough.slug.toLowerCase().includes(normalizedQuery)
     ));
 
-    if (partialMatch) {
-      navigate(`/borough/${partialMatch.slug}`);
+    if (partialMatches.length === 1) {
+      navigate(`/borough/${partialMatches[0].slug}`);
       return;
     }
 
-    navigate('/area-search');
+    navigate(`/area-search?q=${encodeURIComponent(trimmedQuery)}`);
   };
 
   const startPostcodeReviewJourney = (action: PostcodeReviewAction) => {
@@ -226,16 +236,16 @@ export const LandingPage: FC = () => {
                   onKeyDown={(event) => {
                     if (event.key === 'Enter') {
                       event.preventDefault();
-                      handleBoroughSearch();
+                      handleLocationSearch();
                     }
                   }}
-                  placeholder="Search boroughs (e.g. Camden, Hackney)"
+                  placeholder="Search a borough or postcode"
                   className="w-full rounded-xl border border-gray-200 py-3 pl-10 pr-4 text-xs shadow-sm transition focus:border-[#8B0000] focus:outline-none focus:ring-1 focus:ring-[#8B0000]"
                 />
               </div>
               <button
                 type="button"
-                onClick={handleBoroughSearch}
+                onClick={handleLocationSearch}
                 className="rounded-xl bg-[#8B0000] px-6 py-3 text-xs font-bold uppercase tracking-wider text-white shadow-md transition hover:bg-[#700000]"
               >
                 Explore the Area

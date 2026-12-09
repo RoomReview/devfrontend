@@ -1,8 +1,7 @@
 import React from 'react';
 import { Train, CheckCircle2, Download, Printer } from 'lucide-react';
 import { downloadReportPdf } from '@/utils/downloadReportPdf';
-import PoliticalLandscapeChart from '@/components/borough/PoliticalLandscapeChart';
-import type { VotingDataRecord } from '@/services/voting-data.service';
+import { RoomReviewScoreNote } from '@/components/score-reports/RoomReviewScoreNote';
 
 export interface FullInvestorReportData {
   reportDate: string;
@@ -74,23 +73,15 @@ export interface FullInvestorReportData {
     employmentSectors: Array<{ sector: string; percentage: number }>;
     economicIndicators: Array<{ label: string; value: string }>;
   };
-  governance: {
-    boroughControl: string;
-    controlSinceYear: number;
-    seatsRatio: string;
-    policyStability: string;
-  };
   scoreBreakdown: Array<{ category: string; weight: number; score: number }>;
   postcodeRanks: Array<{ rank: number; postcode: string; score: number; isCurrent?: boolean }>;
 }
 
 export const CompleteInvestorReport: React.FC<{
   data: FullInvestorReportData;
-  politicalRecords?: VotingDataRecord[];
-  politicalDataLoaded?: boolean;
   downloadAfterLoad?: boolean;
   onPrintReport?: () => void;
-}> = ({ data, politicalRecords = [], politicalDataLoaded = true, downloadAfterLoad = false, onPrintReport }) => {
+}> = ({ data, downloadAfterLoad = false, onPrintReport }) => {
   const reportDocumentRef = React.useRef<HTMLDivElement>(null);
   const autoDownloadStarted = React.useRef(false);
   const [isDownloadingPdf, setIsDownloadingPdf] = React.useState(false);
@@ -118,11 +109,11 @@ export const CompleteInvestorReport: React.FC<{
   };
 
   React.useEffect(() => {
-    if (!downloadAfterLoad || !politicalDataLoaded || autoDownloadStarted.current) return;
+    if (!downloadAfterLoad || autoDownloadStarted.current) return;
     autoDownloadStarted.current = true;
     const timeoutId = window.setTimeout(() => void handleDownloadPdf(), 500);
     return () => window.clearTimeout(timeoutId);
-  }, [downloadAfterLoad, politicalDataLoaded]);
+  }, [downloadAfterLoad]);
 
   return (
     <>
@@ -350,17 +341,12 @@ export const CompleteInvestorReport: React.FC<{
         </div>
       </section>
 
-      {/* 09. POLICY & GOVERNANCE CONTEXT */}
+      {/* 09. SCORE BREAKDOWN */}
       <section className="p-8 border-b">
-        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">09 • Policy & Governance Context</span>
-        <PoliticalLandscapeChart records={politicalRecords} />
-      </section>
-
-      {/* 10. SCORE BREAKDOWN */}
-      <section className="p-8 border-b">
-        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">10 • Score Breakdown</span>
-        <h2 className="text-2xl font-extrabold mb-6">RoomReview Investor Score Analysis</h2>
-        <div className="space-y-4">
+        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">09 • Score Breakdown</span>
+        <h2 className="text-2xl font-extrabold">RoomReview Investor Score Analysis</h2>
+        <RoomReviewScoreNote />
+        <div className="mt-6 space-y-4">
           {data.scoreBreakdown.map((sc, i) => (
             <div key={i} className="flex justify-between items-center">
               <div className="w-1/3"><span className="font-bold text-sm block">{sc.category}</span><span className="text-xs text-slate-400">Weight: {sc.weight}%</span></div>
@@ -373,9 +359,9 @@ export const CompleteInvestorReport: React.FC<{
         </div>
       </section>
 
-      {/* 11. POSTCODE COMPARISON */}
+      {/* 10. POSTCODE COMPARISON */}
       <section className="p-8 border-b">
-        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">11 • Postcode Comparison</span>
+        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">10 • Postcode Comparison</span>
         <h2 className="text-2xl font-extrabold mb-6">Competitive Market Position</h2>
         <div className="space-y-3">
           {data.postcodeRanks.map((item) => (
@@ -394,9 +380,9 @@ export const CompleteInvestorReport: React.FC<{
         </div>
       </section>
 
-      {/* 12 & 13. DATA SOURCES & TRANSPARENCY */}
+      {/* 11. DATA SOURCES & TRANSPARENCY */}
       <footer className="p-8 bg-slate-50 text-xs text-slate-500 space-y-4">
-        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">12 & 13 • Data Sources & Transparency</span>
+        <span className="text-xs font-bold text-rose-800 uppercase block mb-1">11 • Data Sources & Transparency</span>
         <p>RoomReview aggregates information from public data sources including HM Land Registry, ONS, GLA, TfL, and local authority planning portals under Open Government Licence v3.0.</p>
       </footer>
       </div>

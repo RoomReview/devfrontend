@@ -27,8 +27,10 @@ type RatingFilter = 'all' | '4-plus' | '3-plus' | 'unrated';
 
 const PostcodeSearchPage = () => {
   const navigate = useNavigate();
-  const [postcode, setPostcode] = useState('');
-  const [outcodePrefix, setOutcodePrefix] = useState('');
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') ?? '';
+  const [postcode, setPostcode] = useState(initialQuery);
+  const [outcodePrefix, setOutcodePrefix] = useState(() => getOutcodePrefix(initialQuery));
   const [postcodes, setPostcodes] = useState<PostcodeListItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [reloadKey, setReloadKey] = useState(0);
@@ -40,13 +42,18 @@ const PostcodeSearchPage = () => {
   const [propertyValueFilter, setPropertyValueFilter] = useState<PropertyValueFilter>('all');
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
   const [sortBy, setSortBy] = useState<PostcodeSort>('alphabetical-asc');
-  const [searchParams] = useSearchParams();
   const requestedAction = searchParams.get('reviewAction');
   const reviewAction: PostcodeReviewAction | null = requestedAction === 'read' || requestedAction === 'write'
     ? requestedAction
     : null;
   const isAreaReportJourney = searchParams.get('journey') === 'area-report';
   const pageSize = 100;
+
+  useEffect(() => {
+    setPostcode(initialQuery);
+    setOutcodePrefix(getOutcodePrefix(initialQuery));
+    setCurrentPage(1);
+  }, [initialQuery]);
 
   const visiblePostcodes = postcodes.filter((item) => {
       if (crimeFilter === 'below-london' && (item.crimeRatePer1000 === null || item.londonAverageCrimeRatePer1000 === null || item.crimeRatePer1000 > item.londonAverageCrimeRatePer1000)) return false;

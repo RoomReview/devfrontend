@@ -196,7 +196,7 @@ const BlogContentEditor = ({
 
   useEffect(() => {
     if (editor && editor.getHTML() !== value) {
-      editor.commands.setContent(value || '');
+      editor.commands.setContent(value || '', { emitUpdate: false });
     }
   }, [editor, value]);
 

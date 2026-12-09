@@ -505,7 +505,7 @@ const AccountPage = () => {
                     ? `Your subscription includes ${billing.monthlyReportAllowance} shared reports per billing cycle. Unused subscription reports expire at the end of each cycle.`
                     : `Your subscription adds ${billing.monthlyReportAllowance} shared reports each month. Unused reports roll over.`
                   : billing?.earlyAccessDiscountEligible
-                    ? "Early access gives you 50% off your first subscription month when you add a payment card. Renewals are at the full price."
+                    ? "Use your first-month promo code at checkout to get 50% off the first payment. Renewals are at the standard plan price."
                     : (billing?.creditsBalance ?? 0) > 0
                       ? "You have report credits available to use."
                       : "Subscribe to receive monthly reports or purchase reports individually."}
@@ -522,12 +522,6 @@ const AccountPage = () => {
                   Subscription reports remaining: {billing.cycleReportsRemaining ?? 0}
                   {" · Expires "}
                   {new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(billing.cycleEndsAt))}
-                </p>
-              )}
-              {billing?.earlyAccessDiscountEligible && (
-                <p className="mt-2 text-sm font-semibold text-[#A20B0B]">
-                  Early access offer: 50% off your first subscription month, then
-                  £35/month.
                 </p>
               )}
               {billing?.subscription?.status !== "ACTIVE" && (

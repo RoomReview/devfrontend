@@ -13,6 +13,8 @@ import boroughFallbackImage from '@img/city.webp';
 import { getBoroughRentTrend } from '@/utils/boroughRentTrend';
 import SeoMetadata from '@/components/common/SeoMetadata';
 import { reviewService } from '@/services/review.service';
+import { scoreReportService } from '@/services/score-report.service';
+import { API_BASE } from '@/config/api.config';
 import type { Review } from '@/types/review.types';
 import { Body } from '@/components/common/Typography';
 
@@ -123,6 +125,19 @@ export default function BoroughPage() {
   }, [selectedComparisonIds]);
 
   const primaryBoroughId = boroughApi?.boroughId ?? '';
+  const [boroughScore, setBoroughScore] = useState<{ boroughId: string; score: number | null } | null>(null);
+  useEffect(() => {
+    if (!primaryBoroughId) return;
+    let active = true;
+    void scoreReportService.preview({ boroughId: primaryBoroughId })
+      .then(({ boroughScore }) => {
+        if (active) setBoroughScore({ boroughId: primaryBoroughId, score: boroughScore ?? null });
+      })
+      .catch(() => {
+        if (active) setBoroughScore({ boroughId: primaryBoroughId, score: null });
+      });
+    return () => { active = false; };
+  }, [primaryBoroughId]);
 
   useEffect(() => {
     let active = true;
@@ -647,10 +662,19 @@ export default function BoroughPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 space-y-6">
-            <div className="flex gap-4">
+            <div className="flex flex-wrap items-center gap-4">
+              {boroughScore?.boroughId === primaryBoroughId && boroughScore.score !== null && (
+                <span className="rounded-full bg-[#E8F7EE] px-4 py-2.5 text-sm font-semibold text-[#046C3D]">
+                  RoomReview Score: {boroughScore.score}/100
+                </span>
+              )}
               {officialWebsite ? <a href={officialWebsite} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 border border-[#8B0000] text-[#8B0000] hover:bg-red-50 px-5 py-2.5 rounded-lg text-sm font-semibold tracking-wide transition-colors">
                 BOROUGH WEBSITE <ExternalLink className="h-4 w-4" />
               </a> : null}
+              <a href={`${API_BASE}/boroughs/${encodeURIComponent(boroughApi.boroughId)}/report`}
+                className="inline-flex items-center rounded-lg bg-[#8B0000] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#700000]">
+                Download Report
+              </a>
             </div>
 
             <div className="space-y-4">

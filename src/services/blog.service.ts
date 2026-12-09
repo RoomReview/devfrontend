@@ -43,6 +43,16 @@ export const blogService = {
     return response.data.data;
   },
 
+  getWordPressPostForEditing: async (id: string): Promise<BlogPost> => {
+    const response = await apiClient.get<{ data: BlogPost }>('/blog/posts/wordpress/' + encodeURIComponent(id) + '/edit');
+    return response.data.data;
+  },
+
+  updateWordPressPost: async (id: string, post: Pick<CreateBlogPostInput, 'title' | 'excerpt' | 'content'>): Promise<BlogPost> => {
+    const response = await apiClient.put<{ data: BlogPost }>('/blog/posts/wordpress/' + encodeURIComponent(id) + '/edit', post);
+    return response.data.data;
+  },
+
   getDraftPreview: async (id: string): Promise<BlogPost> => {
     const response = await apiClient.get<{ data: BlogPost }>(
       `/blog/posts/preview/${encodeURIComponent(id)}`,
@@ -57,6 +67,11 @@ export const blogService = {
 
   createPost: async (post: CreateBlogPostInput): Promise<BlogPost> => {
     const response = await apiClient.post<{ data: BlogPost }>('/blog/posts', post);
+    return response.data.data;
+  },
+
+  updatePost: async (id: string, post: CreateBlogPostInput): Promise<BlogPost> => {
+    const response = await apiClient.put<{ data: BlogPost }>(`/blog/posts/${encodeURIComponent(id)}`, post);
     return response.data.data;
   },
 

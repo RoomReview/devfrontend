@@ -7,7 +7,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { H2, H3, Body } from "../components/common/Typography";
 import BoroughCard from "../components/common/BoroughCard";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import apiClient from "@/lib/apiClient";
 import boroughImages from '@/config/boroughImages';
 import fallbackBoroughImage from '@img/Stay updated with Tips.jpg';
@@ -15,6 +15,8 @@ import type { BoroughListItem } from '@/services/borough.service';
 
 const HomePage = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const initialQuery = searchParams.get('q') ?? '';
   const [boroughs, setBoroughs] = useState<Array<BoroughListItem & {
     zones: string;
     trend: string;
@@ -22,9 +24,14 @@ const HomePage = () => {
   }>>([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const pageSize = 12;
+
+  useEffect(() => {
+    setSearchQuery(initialQuery);
+    setCurrentPage(1);
+  }, [initialQuery]);
 
   useEffect(() => {
     const loadBoroughs = async () => {
@@ -58,7 +65,8 @@ const HomePage = () => {
   const filteredBoroughs = useMemo(() => {
     const normalizedQuery = searchQuery.trim().toLowerCase();
     return boroughs
-      .filter((borough) => borough.name.toLowerCase().includes(normalizedQuery))
+      .filter((borough) => borough.name.toLowerCase().includes(normalizedQuery)
+        || borough.slug?.toLowerCase().includes(normalizedQuery))
       .sort((first, second) => {
         const comparison = first.name.localeCompare(second.name, 'en', { sensitivity: 'base' });
         return sortDirection === 'asc' ? comparison : -comparison;

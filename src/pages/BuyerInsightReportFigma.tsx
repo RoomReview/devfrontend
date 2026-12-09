@@ -13,8 +13,7 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import type { BuyerInsightReportData } from './BuyerInsightReport.types';
-import PoliticalLandscapeChart from '@/components/borough/PoliticalLandscapeChart';
-import type { VotingDataRecord } from '@/services/voting-data.service';
+import { RoomReviewScoreNote } from '@/components/score-reports/RoomReviewScoreNote';
 import { scoreReportService } from '@/services/score-report.service';
 import { trackAnalyticsEvent } from '@/lib/cookieConsent';
 import roomReviewLogo from '@/assets/logo.png?inline';
@@ -136,8 +135,6 @@ type BuyerInsightReportFigmaProps = {
     rentHistory?: NonNullable<BuyerInsightReportData['rentalContext']['rentHistory']>;
   };
   preparedForName?: string;
-  politicalRecords?: VotingDataRecord[];
-  politicalDataLoaded?: boolean;
   downloadAfterLoad?: boolean;
   onPrintReport?: () => void;
   onMethodologyClick?: () => void;
@@ -148,8 +145,6 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
   data,
   trendData,
   preparedForName = '',
-  politicalRecords = [],
-  politicalDataLoaded = true,
   downloadAfterLoad = false,
   onPrintReport,
 }) => {
@@ -390,11 +385,11 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
   };
 
   React.useEffect(() => {
-    if (!downloadAfterLoad || !politicalDataLoaded || autoDownloadStarted.current) return;
+    if (!downloadAfterLoad || autoDownloadStarted.current) return;
     autoDownloadStarted.current = true;
     const timeoutId = window.setTimeout(() => void handleDownloadPdf(), 500);
     return () => window.clearTimeout(timeoutId);
-  }, [downloadAfterLoad, politicalDataLoaded]);
+  }, [downloadAfterLoad]);
 
   return (
     <div className="buyer-report-page min-h-screen bg-white px-4 py-8 text-[#1A202C] antialiased">
@@ -688,7 +683,8 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           </section>
 
           <section className="rounded-[22px] border border-[#E5DCD8] bg-white p-6 shadow-sm">
-            <PoliticalLandscapeChart records={politicalRecords} />
+            <h2 className="text-sm font-bold text-[#0B1733]">How the RoomReview Score is calculated</h2>
+            <RoomReviewScoreNote />
           </section>
 
           {/* RENT TRENDS, PRICE TRENDS, HIGHLIGHTS */}

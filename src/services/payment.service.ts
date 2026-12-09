@@ -39,6 +39,7 @@ export interface SubscriptionPlan {
 
 export interface CheckoutConfirmation {
   sessionId: string;
+  mode?: 'payment' | 'subscription';
   status: ReportOrder['status'];
   paymentStatus: string | null;
   orderId: string | null;
@@ -112,10 +113,10 @@ export const paymentService = {
     return response.data.data;
   },
 
-  createSubscriptionCheckout: async (planId?: string): Promise<string | null> => {
+  createSubscriptionCheckout: async (planId?: string, promoCode?: string): Promise<string | null> => {
     const response = await apiClient.post<{ data: { checkoutUrl: string | null } }>(
       '/payments/subscription/checkout',
-      planId ? { planId } : {},
+      { planId, promoCode },
     );
     return response.data.data.checkoutUrl;
   },

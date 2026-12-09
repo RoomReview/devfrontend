@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { boroughService } from '../services/borough.service';
-import { votingDataService, type VotingDataRecord } from '../services/voting-data.service';
 import { annualizeQuarterlyData } from '../utils/reportGenerator';
 import { BuyerInsightReportFigma } from './BuyerInsightReportFigma';
 import type { BuyerInsightReportData } from './BuyerInsightReport.types';
@@ -18,19 +17,17 @@ export const BuyerReportViewPage: React.FC = () => {
   const state = location.state as { reportData?: BuyerInsightReportData; printAfterLoad?: boolean; downloadAfterLoad?: boolean } | undefined;
   const reportData = state?.reportData;
   const [trendData, setTrendData] = useState<TrendData>({ priceHistory: [], rentHistory: [] });
-  const [politicalRecords, setPoliticalRecords] = useState<VotingDataRecord[]>([]);
-  const [isPoliticalDataLoaded, setIsPoliticalDataLoaded] = useState(false);
+  const [trendsReady, setTrendsReady] = useState(false);
   const preparedForName = !loading && user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '';
 
   useEffect(() => {
-    if (!state?.printAfterLoad || !reportData || loading || !isPoliticalDataLoaded) return;
+    if (!state?.printAfterLoad || !reportData || loading || !trendsReady) return;
     const timeoutId = window.setTimeout(() => window.print(), 400);
     return () => window.clearTimeout(timeoutId);
-  }, [state?.printAfterLoad, reportData, loading, isPoliticalDataLoaded]);
+  }, [state?.printAfterLoad, reportData, loading, trendsReady]);
 
   useEffect(() => {
-    setPoliticalRecords([]);
-    setIsPoliticalDataLoaded(!reportData);
+    setTrendsReady(false);
     if (!reportData) {
       setTrendData({ priceHistory: [], rentHistory: [] });
       return;
@@ -42,6 +39,7 @@ export const BuyerReportViewPage: React.FC = () => {
     setTrendData({ priceHistory: reportPriceHistory, rentHistory: reportRentHistory });
 
     const loadTrendData = async () => {
+      if (reportPriceHistory.length && reportRentHistory.length) return;
       const areaName = reportData.meta.areaName;
       const boroughs = await boroughService.getAll();
       const normalizedAreaName = areaName.toLowerCase();
@@ -51,22 +49,7 @@ export const BuyerReportViewPage: React.FC = () => {
           : undefined);
       if (!boroughMatch) return;
 
-      const [votingResult, boroughResult] = await Promise.allSettled([
-        votingDataService.getByBorough(boroughMatch.name),
-        !reportPriceHistory.length || !reportRentHistory.length
-          ? boroughService.getById(boroughMatch.boroughId)
-          : Promise.resolve(null),
-      ]);
-      if (votingResult.status === 'fulfilled') {
-        if (!cancelled) setPoliticalRecords(votingResult.value);
-      } else {
-        console.error('Could not load political data for the area report', votingResult.reason);
-      }
-
-      if (boroughResult.status === 'rejected') {
-        console.error('Could not load borough trend data for the area report', boroughResult.reason);
-      }
-      const borough = boroughResult.status === 'fulfilled' ? boroughResult.value : null;
+      const borough = await boroughService.getById(boroughMatch.boroughId);
       const priceHistory = reportPriceHistory?.length
         ? reportPriceHistory
         : annualizeQuarterlyData(borough?.priceTrendData ?? []).map(({ year, value }) => ({ year, priceThousands: value / 1000 }));
@@ -83,7 +66,7 @@ export const BuyerReportViewPage: React.FC = () => {
         if (!cancelled) setTrendData({ priceHistory: reportPriceHistory, rentHistory: reportRentHistory });
       })
       .finally(() => {
-        if (!cancelled) setIsPoliticalDataLoaded(true);
+        if (!cancelled) setTrendsReady(true);
       });
 
     return () => {
@@ -118,9 +101,7 @@ export const BuyerReportViewPage: React.FC = () => {
       data={reportData}
       trendData={trendData}
       preparedForName={preparedForName}
-      politicalRecords={politicalRecords}
-      politicalDataLoaded={isPoliticalDataLoaded}
-      downloadAfterLoad={state?.downloadAfterLoad}
+      downloadAfterLoad={state?.downloadAfterLoad && trendsReady && !loading}
       onPrintReport={handlePrintReport}
       onMethodologyClick={handleMethodologyClick}
       onSourceClick={handleSourceClick}

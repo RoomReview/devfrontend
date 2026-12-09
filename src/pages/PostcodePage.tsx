@@ -15,6 +15,7 @@ import { H1, H2, H3, Body } from "../components/common/Typography";
 import { usePostcodeData } from "@/hooks/postcode/usePostcodeData";
 import {
   normalizePostcode,
+  postcodeAreaReportPath,
   postcodePath,
   postcodeReviewPath,
 } from "@/utils/helpers";
@@ -718,6 +719,12 @@ const PostcodePage = () => {
             </div>
             {!isLoading && postcodeData && (
               <div className="mt-4 flex flex-wrap items-center gap-3">
+                <Link
+                  to={postcodeAreaReportPath(postcodeData.code || normalized)}
+                  className="inline-flex items-center rounded-lg bg-[#8B0202] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#700000]"
+                >
+                  Generate a Report
+                </Link>
                 {authLoading ? (
                   <Body className="text-sm text-[#6B7280]">
                     Checking account...

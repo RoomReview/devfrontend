@@ -233,7 +233,7 @@ const AboutPage = () => {
             </div>
             {!authLoading && !user ? (
               <p className="max-w-xl text-sm text-slate-600">
-                Register for early access and get 50% off your first subscription month when you add a payment card. Renewals are at the full price.
+                Register for agency or agent early access.
               </p>
             ) : null}
             {isAgencyOrAgent ? (
@@ -276,7 +276,7 @@ const AboutPage = () => {
             </button>
             <h2 id="early-access-title" className="pr-10 text-2xl font-bold text-[#1A2B3C]">Agency early access</h2>
             <p className="mt-2 text-sm text-slate-600">
-              For agencies. Register for early access and get 50% off your first subscription month when you add a payment card. Your monthly subscription renews at the full price after that. We’ll email you a verification code before you can sign in.
+              Register for agency early access. We’ll email you a verification code before you can sign in.
             </p>
             <form onSubmit={handleEarlyAccessSubmit} className="mt-6 space-y-4">
               <label className="block text-sm font-semibold text-slate-700">

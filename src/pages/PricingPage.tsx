@@ -28,6 +28,8 @@ const PricingPage = () => {
   const { showToast } = useToast();
   const [processingPlan, setProcessingPlan] = useState<string | null>(null);
   const [earlyAccessDiscountEligible, setEarlyAccessDiscountEligible] = useState(false);
+  const [promoCode, setPromoCode] = useState('');
+  const [billingLoaded, setBillingLoaded] = useState(false);
   const handledCheckoutPlan = useRef<string | null>(null);
   const planQuery = useQuery({
     queryKey: queryKeys.subscriptionPlans,
@@ -44,6 +46,9 @@ const PricingPage = () => {
       })
       .catch((error) => {
         if (!cancelled) showToast(extractApiError(error), 'error');
+      })
+      .finally(() => {
+        if (!cancelled) setBillingLoaded(true);
       });
     return () => {
       cancelled = true;
@@ -53,7 +58,7 @@ const PricingPage = () => {
   const startCheckout = useCallback(async (planId: string) => {
     setProcessingPlan(planId);
     try {
-      const checkoutUrl = await paymentService.createSubscriptionCheckout(planId);
+      const checkoutUrl = await paymentService.createSubscriptionCheckout(planId, promoCode.trim() || undefined);
       if (checkoutUrl) {
         window.location.assign(checkoutUrl);
       } else {
@@ -64,11 +69,11 @@ const PricingPage = () => {
       showToast(extractApiError(error), 'error');
       setProcessingPlan(null);
     }
-  }, [showToast]);
+  }, [promoCode, showToast]);
 
   useEffect(() => {
     const planId = searchParams.get('checkoutPlan');
-    if (authLoading || !isAuthenticated || !planId || !plans?.some((plan) => plan.id === planId)
+    if (authLoading || !isAuthenticated || !billingLoaded || !planId || !plans?.some((plan) => plan.id === planId)
       || handledCheckoutPlan.current === planId) {
       return;
     }
@@ -77,8 +82,8 @@ const PricingPage = () => {
     const nextSearchParams = new URLSearchParams(searchParams);
     nextSearchParams.delete('checkoutPlan');
     setSearchParams(nextSearchParams, { replace: true });
-    void startCheckout(planId);
-  }, [authLoading, isAuthenticated, plans, searchParams, setSearchParams, startCheckout]);
+    if (!earlyAccessDiscountEligible) void startCheckout(planId);
+  }, [authLoading, billingLoaded, earlyAccessDiscountEligible, isAuthenticated, plans, searchParams, setSearchParams, startCheckout]);
 
   const handleBuySubscription = (planId: string) => {
     if (!isAuthenticated) {
@@ -106,6 +111,13 @@ const PricingPage = () => {
         </a>
       </section>
 
+      {earlyAccessDiscountEligible && (
+        <label className="mx-auto mt-6 block max-w-xs text-sm font-semibold">
+          First-month promo code
+          <input value={promoCode} onChange={(event) => setPromoCode(event.target.value)}
+            maxLength={80} className="mt-2 block w-full rounded-lg border border-[#E5DCD5] px-3 py-2" />
+        </label>
+      )}
       <div id="pricing-plans" className="mt-10 grid scroll-mt-8 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {planQuery.isPending && <p role="status" className="col-span-full text-center text-slate-600">Loading subscription plans…</p>}
         {planQuery.isError && (
@@ -147,14 +159,9 @@ const PricingPage = () => {
             </div>
 
             <p className="mt-5 border-b border-[#ECE7E3] pb-3 text-3xl font-black text-[#A20B0B]">
-              {earlyAccessDiscountEligible ? (
-                <>
-                  <span className="mr-2 text-lg font-semibold text-slate-400 line-through">{formatPrice(total)}</span>
-                  {formatPrice(total / 2)}
-                </>
-              ) : formatPrice(total)}
+              {formatPrice(total)}
               <span className="ml-2 text-sm font-medium text-slate-500">
-                {earlyAccessDiscountEligible ? '/ first month' : '/ month'}
+                / month
               </span>
             </p>
             <p className="mt-3 text-sm font-bold text-[#1A2B3C]">
@@ -163,11 +170,6 @@ const PricingPage = () => {
             <p className="mt-1 text-xs leading-5 text-slate-500">
               Unused reports expire at the end of each billing cycle.
             </p>
-            {earlyAccessDiscountEligible && (
-              <p className="mt-2 text-xs font-semibold text-[#A20B0B]">
-                50% off your first month, then {formatPrice(total)} per month.
-              </p>
-            )}
 
             <ul className="mt-3 space-y-2 text-xs leading-4 text-slate-600 sm:text-sm">
               <li className="flex items-center gap-2">
@@ -202,6 +204,13 @@ const PricingPage = () => {
         })}
       </div>
 
+      <section className="mt-6 rounded-2xl border border-[#E5DCD5] bg-white p-6 text-center">
+        <h2 className="font-bold text-[#1A2B3C]">One-off postcode report · £4.50</h2>
+        <p className="mt-2 text-sm text-slate-600">Buy a single postcode report without a subscription.</p>
+        <Link to="/report?purchase=one-off#form" className="mt-4 inline-block rounded-lg bg-[#A20B0B] px-5 py-3 text-sm font-semibold text-white">
+          Choose a postcode
+        </Link>
+      </section>
       <aside className="mt-6 flex flex-col items-center justify-center gap-2 border-t border-[#E5DCD5] pt-4 text-center text-xs leading-5 text-slate-600 sm:flex-row sm:gap-3">
         <UsersRound className="h-5 w-5 shrink-0 text-[#B23A3A]" aria-hidden="true" />
         <p>

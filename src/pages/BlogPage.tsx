@@ -25,7 +25,7 @@ import {
 
 const allowedWordPressTags = new Set([
   'p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i',
-  'a', 'blockquote', 'br', 'figure', 'img', 'figcaption', 'hr', 'span', 'table',
+  'a', 'blockquote', 'br', 'figure', 'img', 'figcaption', 'hr', 'span', 'table', 'u', 's', 'del',
   'thead', 'tbody', 'tr', 'th', 'td',
 ]);
 const allowedWordPressImageHosts = new Set([
@@ -71,7 +71,8 @@ const sanitizeWordPressContent = (html: string) => {
       }
     } else if (tag === 'img') {
       const src = node.getAttribute('src');
-      const widthValue = node.getAttribute('data-width');
+      const widthValue = node.getAttribute('data-width')
+        ?? (node.getAttribute('width')?.match(/^\d+$/) ? `${node.getAttribute('width')}px` : null);
       const parsedWidth = Number.parseFloat(widthValue ?? '');
       const width =
         widthValue &&
@@ -95,7 +96,7 @@ const sanitizeWordPressContent = (html: string) => {
         : 'center';
       const margin =
         align === 'left' ? '0 auto 0 0' : align === 'right' ? '0 0 0 auto' : '0 auto';
-      const imageAttributes = ` alt="${escapeHtml(node.getAttribute('alt') ?? '')}" data-width="${width}"${height ? ` data-height="${height}"` : ''} data-align="${align}" loading="lazy" decoding="async" style="display:block;width:${width};max-width:none;height:${height ?? 'auto'};margin:${margin}"`;
+      const imageAttributes = ` alt="${escapeHtml(node.getAttribute('alt') ?? '')}" data-width="${width}"${height ? ` data-height="${height}"` : ''} data-align="${align}" loading="lazy" decoding="async" style="display:block;width:${width};max-width:100%;height:auto;margin:${margin}"`;
       if (src && /^data:image\/(?:png|jpeg|gif|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(src)) {
         attributes = ` src="${src}"${imageAttributes}`;
       } else if (src) {
@@ -138,6 +139,23 @@ export const BlogPlatform: React.FC = () => {
   const [selectedPostLoading, setSelectedPostLoading] = useState(false);
   const [selectedPostError, setSelectedPostError] = useState<string | null>(null);
   const [isUploadEditorOpen, setIsUploadEditorOpen] = useState(false);
+  const [editingPost, setEditingPost] = useState<BlogPost | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<string | null>(null);
+  const [editError, setEditError] = useState('');
+
+  const openArticleEditor = async (post: BlogPost) => {
+    setEditError('');
+    setLoadingEditId(post.id);
+    try {
+      setEditingPost(await (isDatabaseBlogPost(post)
+        ? blogService.getPost(post.id)
+        : blogService.getWordPressPostForEditing(post.id)));
+    } catch (error) {
+      setEditError(extractApiError(error));
+    } finally {
+      setLoadingEditId(null);
+    }
+  };
   const [deletingPostId, setDeletingPostId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -530,17 +548,27 @@ export const BlogPlatform: React.FC = () => {
                       </p>
                     </div>
                   </Link>
-                  {canManageBlogPosts(user) && isDatabaseBlogPost(post) && (
-                    <div className="px-5 pb-5">
+                  {canManageBlogPosts(user) && (
+                    <div className="flex flex-wrap gap-2 px-5 pb-5">
                       <button
                         type="button"
-                        disabled={deletingPostId === post.id}
-                        onClick={() => void handleDeletePost(post)}
-                        className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled={loadingEditId !== null}
+                        onClick={() => void openArticleEditor(post)}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60"
                       >
-                        <Trash2 aria-hidden="true" className="h-4 w-4" />
-                        {deletingPostId === post.id ? 'Deleting…' : 'Delete blog'}
+                        {loadingEditId === post.id ? 'Loading article…' : 'Edit article'}
                       </button>
+                      {isDatabaseBlogPost(post) && (
+                        <button
+                          type="button"
+                          disabled={deletingPostId === post.id}
+                          onClick={() => void handleDeletePost(post)}
+                          className="inline-flex items-center gap-2 rounded-lg border border-red-200 px-3 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                          <Trash2 aria-hidden="true" className="h-4 w-4" />
+                          {deletingPostId === post.id ? 'Deleting…' : 'Delete blog'}
+                        </button>
+                      )}
                     </div>
                   )}
                 </article>
@@ -604,15 +632,21 @@ export const BlogPlatform: React.FC = () => {
         </main>
       )}
 
-      {isUploadEditorOpen && (
+      {editError && <p role="alert" className="px-5 py-3 text-center text-sm text-red-700">{editError}</p>}
+      {(isUploadEditorOpen || editingPost) && (
         <BlogPostEditor
-          onClose={() => setIsUploadEditorOpen(false)}
-          onPublished={(post) => {
-            setPosts((current) => [
-              post,
-              ...current.filter((existing) => existing.id !== post.id),
-            ]);
+          key={editingPost?.id ?? 'new-article'}
+          initialPost={editingPost}
+          onClose={() => {
             setIsUploadEditorOpen(false);
+            setEditingPost(null);
+          }}
+          onPublished={(post) => {
+            setPosts((current) => editingPost
+              ? current.map((existing) => existing.id === post.id ? post : existing)
+              : [post, ...current.filter((existing) => existing.id !== post.id)]);
+            setIsUploadEditorOpen(false);
+            setEditingPost(null);
           }}
         />
       )}
@@ -621,14 +655,17 @@ export const BlogPlatform: React.FC = () => {
 };
 
 const BlogPostEditor: React.FC<{
+  initialPost?: BlogPost | null;
   onClose: () => void;
   onPublished: (post: BlogPost) => void;
-}> = ({ onClose, onPublished }) => {
-  const [title, setTitle] = useState('');
-  const [author, setAuthor] = useState('RoomReview Editorial');
-  const [excerpt, setExcerpt] = useState('');
-  const [content, setContent] = useState('');
-  const [featuredImage, setFeaturedImage] = useState<string | null>(null);
+}> = ({ initialPost, onClose, onPublished }) => {
+  const editingWordPress = Boolean(initialPost && !isDatabaseBlogPost(initialPost));
+  const useSourceEditor = editingWordPress && /<!--\s*wp:/.test(initialPost?.content ?? '');
+  const [title, setTitle] = useState(initialPost?.title ?? '');
+  const [author, setAuthor] = useState(initialPost?.author ?? 'RoomReview Editorial');
+  const [excerpt, setExcerpt] = useState(initialPost?.excerpt ?? '');
+  const [content, setContent] = useState(initialPost?.content ?? '');
+  const [featuredImage, setFeaturedImage] = useState<string | null>(initialPost?.image || null);
   const [featuredImageFileName, setFeaturedImageFileName] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
   const [isUploadingFeaturedImage, setIsUploadingFeaturedImage] = useState(false);
@@ -649,13 +686,15 @@ const BlogPostEditor: React.FC<{
     }
     setIsSubmitting(true);
     try {
-      const post = await blogService.createPost({
-        title,
-        author,
-        excerpt,
-        content,
-        featuredImage,
-      });
+      const input = { title, author, excerpt, content, featuredImage };
+      if (initialPost) {
+        const updated = await (editingWordPress
+          ? blogService.updateWordPressPost(initialPost.id, { title, excerpt, content })
+          : blogService.updatePost(initialPost.id, input));
+        onPublished(updated);
+        return;
+      }
+      const post = await blogService.createPost(input);
       setSavedDraft(post);
       setFeedback({
         kind: 'success',
@@ -794,10 +833,10 @@ const BlogPostEditor: React.FC<{
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 id="blog-editor-title" className="text-2xl font-extrabold text-[#1A202C]">
-              Create blog draft
+              {initialPost ? 'Edit published article' : 'Create blog draft'}
             </h2>
             <p className="mt-1 text-sm text-[#5F6D7A]">
-              The article will be saved as a draft in RoomReview.
+              {initialPost ? 'Saving updates the published article.' : 'The article will be saved as a draft in RoomReview.'}
             </p>
           </div>
           <button
@@ -855,21 +894,23 @@ const BlogPostEditor: React.FC<{
               />
             </div>
 
-            <div>
-              <label htmlFor="blog-draft-author" className="mb-1 block text-sm font-semibold text-[#1A202C]">
-                Author
-              </label>
-              <input
-                id="blog-draft-author"
-                type="text"
-                required
-                maxLength={120}
-                value={author}
-                onChange={(event) => setAuthor(event.target.value)}
-                disabled={isSubmitting || isImporting}
-                className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:border-[#8B0000] focus:outline-none focus:ring-1 focus:ring-[#8B0000]"
-              />
-            </div>
+            {!editingWordPress && (
+              <div>
+                <label htmlFor="blog-draft-author" className="mb-1 block text-sm font-semibold text-[#1A202C]">
+                  Author
+                </label>
+                <input
+                  id="blog-draft-author"
+                  type="text"
+                  required
+                  maxLength={120}
+                  value={author}
+                  onChange={(event) => setAuthor(event.target.value)}
+                  disabled={isSubmitting || isImporting}
+                  className="w-full rounded-xl border border-gray-300 px-4 py-3 text-sm focus:border-[#8B0000] focus:outline-none focus:ring-1 focus:ring-[#8B0000]"
+                />
+              </div>
+            )}
 
             <div>
               <label htmlFor="blog-draft-excerpt" className="mb-1 block text-sm font-semibold text-[#1A202C]">
@@ -887,61 +928,74 @@ const BlogPostEditor: React.FC<{
             </div>
           </div>
 
-          <div>
-            <label
-              htmlFor="blog-featured-image"
-              className="mb-1 block text-sm font-semibold text-[#1A202C]"
-            >
-              Title image
-            </label>
-            <input
-              id="blog-featured-image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(event) => void handleFeaturedImageUpload(event)}
-              onClick={(event) => {
-                event.currentTarget.value = '';
-              }}
-              disabled={
-                isSubmitting ||
-                isImporting ||
-                isUploadingFeaturedImage ||
-                Boolean(savedDraft)
-              }
-              className="block w-full rounded-xl border border-gray-300 px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold file:text-gray-700"
-            />
-            <p className="mt-1 text-xs text-[#5F6D7A]">
-              Optional · JPEG, PNG, or WebP · max 5 MB · displayed below the title
-            </p>
-            {featuredImageFileName && (
-              <p className="mt-2 text-sm font-medium text-green-800" role="status">
-                Uploaded: {featuredImageFileName}
-              </p>
-            )}
-            {isUploadingFeaturedImage && (
-              <p className="mt-2 text-sm text-gray-600" role="status">
-                Uploading title image...
-              </p>
-            )}
-            {(featuredImage || savedDraft?.image) && (
-              <img
-                src={featuredImage ?? savedDraft?.image}
-                alt="Title image preview"
-                className="mt-3 h-40 w-full rounded-xl object-cover sm:h-56"
+          {!editingWordPress && (
+            <div>
+              <label
+                htmlFor="blog-featured-image"
+                className="mb-1 block text-sm font-semibold text-[#1A202C]"
+              >
+                Title image
+              </label>
+              <input
+                id="blog-featured-image"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(event) => void handleFeaturedImageUpload(event)}
+                onClick={(event) => {
+                  event.currentTarget.value = '';
+                }}
+                disabled={
+                  isSubmitting ||
+                  isImporting ||
+                  isUploadingFeaturedImage ||
+                  Boolean(savedDraft)
+                }
+                className="block w-full rounded-xl border border-gray-300 px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold file:text-gray-700"
               />
-            )}
-          </div>
+              <p className="mt-1 text-xs text-[#5F6D7A]">
+                Optional · JPEG, PNG, or WebP · max 5 MB · displayed below the title
+              </p>
+              {featuredImageFileName && (
+                <p className="mt-2 text-sm font-medium text-green-800" role="status">
+                  Uploaded: {featuredImageFileName}
+                </p>
+              )}
+              {isUploadingFeaturedImage && (
+                <p className="mt-2 text-sm text-gray-600" role="status">
+                  Uploading title image...
+                </p>
+              )}
+              {(featuredImage || savedDraft?.image) && (
+                <img
+                  src={featuredImage ?? savedDraft?.image}
+                  alt="Title image preview"
+                  className="mt-3 h-40 w-full rounded-xl object-cover sm:h-56"
+                />
+              )}
+            </div>
+          )}
 
           <div>
-            <label className="mb-1 block text-sm font-semibold text-[#1A202C]">
-              Article content
+            <label htmlFor="blog-draft-content" className="mb-1 block text-sm font-semibold text-[#1A202C]">
+              {useSourceEditor ? 'Article content (WordPress block HTML)' : 'Article content'}
             </label>
-            <BlogContentEditor
-              value={content}
-              onChange={setContent}
-              disabled={isSubmitting || isImporting}
-              onError={(message) => setFeedback({ kind: 'error', message })}
-            />
+            {useSourceEditor ? (
+              <textarea
+                id="blog-draft-content"
+                rows={14}
+                value={content}
+                onChange={(event) => setContent(event.target.value)}
+                disabled={isSubmitting || isImporting}
+                className="w-full rounded-xl border border-gray-300 px-4 py-3 font-mono text-sm"
+              />
+            ) : (
+              <BlogContentEditor
+                value={content}
+                onChange={setContent}
+                disabled={isSubmitting || isImporting}
+                onError={(message) => setFeedback({ kind: 'error', message })}
+              />
+            )}
           </div>
 
           {feedback && (
@@ -988,7 +1042,7 @@ const BlogPostEditor: React.FC<{
               }
               className="rounded-xl bg-[#8B0000] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#700000] disabled:cursor-wait disabled:opacity-60"
             >
-              {isImporting ? 'Importing...' : isSubmitting ? 'Saving...' : 'Save draft'}
+              {isImporting ? 'Importing...' : isSubmitting ? 'Saving...' : initialPost ? 'Save changes' : 'Save draft'}
             </button>
             {savedDraft && (
               <>

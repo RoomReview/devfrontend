@@ -6,6 +6,7 @@ interface ScoreReportCreatePayload {
   name?: string;
   description?: string;
   reportData?: object;
+  purchase?: boolean;
 }
 
 interface ScoreReportCreateResponse {
@@ -105,7 +106,8 @@ export const scoreReportService = {
     postcodeCode: string,
     reportType: 'buyer' | 'investor',
     reportData: object,
-  ): Promise<void> => {
+    purchase = false,
+  ): Promise<string> => {
     const normalizedPostcode = postcodeCode.toUpperCase().replace(/\s+/g, '');
     const postcodeResponse = await apiClient.get<{
       data: { postcodeId?: string; postcode_id?: string; boroughId?: string; borough_id?: string };
@@ -123,8 +125,10 @@ export const scoreReportService = {
       boroughId,
       name: `${reportType === 'buyer' ? 'Area' : 'Investor'} report for ${normalizedPostcode}`,
       reportData: { ...reportData, reportType },
+      purchase,
     });
-    await scoreReportService.generate(report.scoreReportId);
+    if (!purchase) await scoreReportService.generate(report.scoreReportId);
+    return report.scoreReportId;
   },
 };
 

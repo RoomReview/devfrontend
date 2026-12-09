@@ -30,6 +30,12 @@ const createPdfMarkup = (report: HTMLElement) => {
   const clone = report.cloneNode(true) as HTMLElement;
   clone.querySelectorAll('.buyer-report-print-control, button, script, iframe, object, embed')
     .forEach((element) => element.remove());
+  const attribution = clone.querySelector('.report-attribution');
+  if (attribution) {
+    const slot = clone.ownerDocument.createElement('span');
+    slot.className = 'buyer-report-pdf-attribution';
+    attribution.replaceWith(slot);
+  }
   clone.querySelectorAll('*').forEach((element) => {
     for (const attribute of Array.from(element.attributes)) {
       if (/^on/i.test(attribute.name)) {
@@ -66,7 +72,7 @@ const scoreCategoryStyles: Record<string, { label: string; color: string }> = {
   safety: { label: 'Crime/Safety', color: '#EF4444' },
   affordability: { label: 'Affordability', color: '#3B82F6' },
   amenities: { label: 'Amenities', color: '#10B981' },
-  health: { label: 'Environment', color: '#6366F1' },
+  health: { label: 'Health', color: '#6366F1' },
   education: { label: 'Education', color: '#8B5CF6' },
 };
 
@@ -449,6 +455,14 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           .buyer-report-page { min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
           .buyer-report-document { width: 100% !important; max-width: none !important; margin: 0 !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
           .buyer-report-document > main { padding: 0 !important; }
+          .buyer-report-header > div { display: grid; grid-template-columns: 1fr 1.6fr 1fr; align-items: center; }
+          .buyer-report-summary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+          .buyer-report-summary-image { min-height: 220px !important; }
+          .buyer-report-score-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+          .buyer-report-chart { height: 140px !important; }
+          .buyer-report-end { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+          .buyer-report-end .report-attribution,
+          .buyer-report-pdf-attribution { display: block; margin-top: 12px; padding: 0; border: 0; text-align: left; font-size: 11px; }
           .buyer-report-score-value { transform: translateY(-8px); }
           .buyer-report-document > header,
           .buyer-report-document > main > section:not(.buyer-report-allow-page-break, .buyer-report-page-break-group) {
@@ -492,7 +506,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
       </div>
       <div ref={reportDocumentRef} className="buyer-report-document mx-auto max-w-[1240px] overflow-hidden rounded-[24px] border border-[#E7DFDB] bg-[#F8F3F1] shadow-[0_22px_60px_rgba(15,23,42,0.12)]">
         {/* TOP HEADER */}
-        <header className="border-b-[3px] border-[#8B0000] bg-white px-5 py-5 md:px-8 md:py-6">
+        <header className="buyer-report-header border-b-[3px] border-[#8B0000] bg-white px-5 py-5 md:px-8 md:py-6">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-4">
               <img
@@ -544,7 +558,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
 
         <main className="bg-white p-4 md:p-6 space-y-6">
           {/* HERO BANNER SECTION */}
-          <section className="buyer-report-allow-page-break grid overflow-hidden rounded-[22px] border border-[#D7CFC7] bg-[#0B132B] text-white md:grid-cols-[1.18fr_0.82fr]">
+          <section className="buyer-report-summary grid overflow-hidden rounded-[22px] border border-[#D7CFC7] bg-[#0B132B] text-white md:grid-cols-[1.18fr_0.82fr]">
             <div className="relative px-7 py-8 md:px-10 md:py-10 flex flex-col justify-between">
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.08),transparent_35%),linear-gradient(135deg,#0b132b_0%,#0f172a_100%)]" />
               <div className="relative z-10">
@@ -568,7 +582,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
               </div>
             </div>
 
-            <div className="relative min-h-[360px] bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80')" }}>
+            <div className="buyer-report-summary-image relative min-h-[360px] bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80')" }}>
               <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,19,43,0.05)_0%,rgba(11,19,43,0.65)_100%)]" />
               <div className="absolute right-4 top-4 rounded-[10px] border border-white/20 bg-[#0B132B]/80 px-3 py-1.5 text-center backdrop-blur-md">
                 <div className="text-[9px] font-bold uppercase tracking-[0.18em] text-white">Scan to view</div>
@@ -611,7 +625,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           </section>
 
           {/* ROOMREVIEW SCORE & KEY METRICS ROW */}
-          <section className="grid gap-6 rounded-[22px] border border-[#E5DCD8] bg-white p-6 shadow-sm lg:grid-cols-[1.35fr_1fr]">
+          <section className="buyer-report-score-grid grid gap-6 rounded-[22px] border border-[#E5DCD8] bg-white p-6 shadow-sm lg:grid-cols-[1.35fr_1fr]">
             {/* SCORE CARD */}
             <div>
               <div className="flex items-center justify-between">
@@ -695,7 +709,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-[10px] font-bold uppercase tracking-[0.26em] text-slate-500">RENT TRENDS (AVERAGE PCM)</div>
                 </div>
-                <div className="h-[200px] w-full">
+                <div className="buyer-report-chart h-[200px] w-full">
                   <svg
                     viewBox="0 0 360 180"
                     className="h-full w-full overflow-visible"
@@ -765,7 +779,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
                 <div className="flex items-center justify-between mb-4">
                   <div className="text-[10px] font-bold uppercase tracking-[0.26em] text-slate-500">PROPERTY PRICE TRENDS (AVG PRICE)</div>
                 </div>
-                <div className="h-[200px] w-full">
+                <div className="buyer-report-chart h-[200px] w-full">
                   {propertyPriceTrendPoints.length ? (
                     <svg
                       viewBox="0 0 360 180"
@@ -984,7 +998,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           )}
 
           {/* LOCAL INSIGHT & ABOUT THIS REPORT */}
-          <section className="buyer-report-page-break-group grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+          <section className="buyer-report-end grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
             <section className="rounded-[22px] border border-[#E5DCD8] bg-white p-6 shadow-sm flex flex-col justify-between">
               <div>
                 <div className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#8B0000]">LOCAL INSIGHT</div>
@@ -1005,15 +1019,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
                   This report uses the latest data from trusted sources including ONS, Land Registry, Police UK, Transport for London and more.
                 </p>
               </div>
-              <div className="mt-4 pt-4 border-t border-[#E8DED9] flex items-center justify-between">
-                <div>
-                  <div className="text-[10px] uppercase text-slate-400 font-semibold">Report powered by</div>
-                  <div className="text-[14px] font-black text-[#111827]">
-                    <span className="text-[#8B0000]">Room</span><span>Review</span>
-                  </div>
-                </div>
-                <span className="text-[10px] font-medium text-slate-500">Data-driven property intelligence you can trust.</span>
-              </div>
+              <ReportAttribution />
             </section>
           </section>
 
@@ -1038,7 +1044,6 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
               </div>
             </footer>
           )}
-          <ReportAttribution />
         </main>
       </div>
     </div>

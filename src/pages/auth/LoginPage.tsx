@@ -8,7 +8,7 @@ import { H2, Body } from '../../components/common/Typography';
 import { GoogleIcon, FacebookIcon } from '../../components/common/Icons';
 import backgroundImage from '../../assets/bgimage.jpg';
 import { useLogin } from '@/hooks/auth/useLogin';
-import { getSafePostcodeReturnTo } from '@/utils/helpers';
+import { getSafePostcodeReturnTo, SSO_REPORT_RETURN_KEY } from '@/utils/helpers';
 import { API_BASE, ENABLE_FACEBOOK_SSO, ENABLE_GOOGLE_SSO } from '@/config/api.config';
 
 const LoginPage = () => {
@@ -23,6 +23,8 @@ const LoginPage = () => {
   const returnTo = getSafePostcodeReturnTo(searchParams.get('returnTo'));
 
   const startSsoLogin = (provider: 'google' | 'facebook') => {
+    if (returnTo) sessionStorage.setItem(SSO_REPORT_RETURN_KEY, returnTo);
+    else sessionStorage.removeItem(SSO_REPORT_RETURN_KEY);
     window.location.assign(`${API_BASE}/sso/${provider}`);
   };
 

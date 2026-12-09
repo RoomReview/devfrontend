@@ -31,6 +31,8 @@ export const postcodeReviewPath = (postcode: string, action: PostcodeReviewActio
 export const postcodeAreaReportPath = (postcode: string): string =>
   `/report?postcode=${encodeURIComponent(normalizePostcode(postcode))}#form`;
 
+export const SSO_REPORT_RETURN_KEY = 'roomreview_sso_report_return';
+
 export const getSafePostcodeReturnTo = (returnTo: string | null): string | null =>
   returnTo && (/^\/postcode\/[a-z0-9-]+(?:#(?:reviews|leave-review))?$/.test(returnTo)
     || /^\/report\?purchase=one-off&postcode=[a-z\d%]+#form$/i.test(returnTo))

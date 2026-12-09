@@ -483,14 +483,6 @@ const PostcodePage = () => {
       ? rawTotalCrimeRate
       : 0;
 
-  const relativeCrimeData = (
-    crimeData as Array<{
-      label?: string;
-      crime_rate?: number | string;
-      value?: number | string;
-    }>
-  ).filter((item) => !/total crimes per/i.test(String(item.label ?? "")));
-
   const handleReviewSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setReviewError("");

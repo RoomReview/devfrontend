@@ -149,6 +149,7 @@ export interface ReportDataPanel {
 }
 
 export interface BuyerInsightReportData {
+  clientDetails?: { firstName: string; lastName: string };
   agencyBranding?: {
     logoDataUrl?: string;
     companyName?: string;

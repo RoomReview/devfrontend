@@ -5,6 +5,7 @@ import { H2, Body } from '@/components/common/Typography';
 import Button from '@/components/common/Button';
 import { API_BASE } from '@/config/api.config';
 import { REFRESH_TOKEN_KEY, TOKEN_KEY } from '@/lib/apiClient';
+import { getSafePostcodeReturnTo, SSO_REPORT_RETURN_KEY } from '@/utils/helpers';
 
 type SsoExchangeResponse = {
   success: boolean;
@@ -28,6 +29,8 @@ const SsoCallbackPage = () => {
 
     const callbackParams = new URLSearchParams(window.location.hash.slice(1));
     const code = callbackParams.get('code');
+    const returnTo = getSafePostcodeReturnTo(sessionStorage.getItem(SSO_REPORT_RETURN_KEY));
+    sessionStorage.removeItem(SSO_REPORT_RETURN_KEY);
     window.history.replaceState(
       window.history.state,
       '',
@@ -49,7 +52,7 @@ const SsoCallbackPage = () => {
 
         window.localStorage.setItem(TOKEN_KEY, session.accessToken);
         window.localStorage.setItem(REFRESH_TOKEN_KEY, session.refreshToken);
-        navigate('/account', { replace: true });
+        navigate(returnTo ?? '/account', { replace: true });
       })
       .catch(() => setError(true));
   }, [navigate]);

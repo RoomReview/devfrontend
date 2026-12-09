@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { generateBuyerReport } from '@/utils/reportGenerator';
 import { useAuth } from '@/hooks/useAuth';
 import { normalizePostcode } from '@/utils/helpers';
@@ -309,6 +309,7 @@ export const RoomReviewPage: React.FC<RoomReviewPageProps> = ({
   onNavigateToSection,
 }) => {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const [searchParams] = useSearchParams();
   const selectedPostcode = normalizePostcode(searchParams.get('postcode') ?? '');
   const oneOffSelected = searchParams.get('purchase') === 'one-off';
@@ -335,11 +336,14 @@ export const RoomReviewPage: React.FC<RoomReviewPageProps> = ({
   useEffect(() => {
     if (selectedPostcode) {
       setFormData((current) => ({ ...current, propertyAddress: selectedPostcode }));
-      window.requestAnimationFrame(() => {
+    }
+    if (selectedPostcode || hash === '#form') {
+      const frame = window.requestAnimationFrame(() => {
         document.getElementById('form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
+      return () => window.cancelAnimationFrame(frame);
     }
-  }, [selectedPostcode]);
+  }, [selectedPostcode, hash]);
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -364,8 +368,9 @@ export const RoomReviewPage: React.FC<RoomReviewPageProps> = ({
 
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setAgencyBranding((previous) => ({ ...previous, logoDataUrl: reader.result }));
+      const logoDataUrl = reader.result;
+      if (typeof logoDataUrl === 'string') {
+        setAgencyBranding((previous) => ({ ...previous, logoDataUrl }));
       } else {
         setAgencyBranding((previous) => ({ ...previous, logoDataUrl: '' }));
         setLogoError('The logo could not be read. Please select another image.');
@@ -499,176 +504,179 @@ export const RoomReviewPage: React.FC<RoomReviewPageProps> = ({
               </div>
             ))}
           </div>
-        </section>
 
-        <section id="form" className="mx-auto mt-10 max-w-[760px] scroll-mt-8">
-          <div className="overflow-hidden rounded-[0px] border border-[#D7D9DB] bg-white shadow-none">
-            <form onSubmit={handleFormSubmit} className="bg-white p-6 md:p-8">
-              <h3 className="text-[22px] font-light text-[#1F2D3D]">Generate an Area Report</h3>
-              <p className="mt-2 text-[12px] text-[#516078]">
-                Enter a postcode to create a report about its local area. No property details are needed.
-              </p>
+          <div id="form" className="mx-auto mt-10 max-w-[760px] scroll-mt-8 text-left">
+            <div className="overflow-hidden rounded-[0px] border border-[#D7D9DB] bg-white shadow-none">
+              <form onSubmit={handleFormSubmit} className="bg-white p-6 md:p-8">
+                <h3 className="text-[22px] font-light text-[#1F2D3D]">Generate an Area Report</h3>
+                <p className="mt-2 text-[12px] text-[#516078]">
+                  Enter a postcode to create a report about its local area. No property details are needed.
+                </p>
 
-              <div className="mt-6 grid gap-4">
-                {formSchema.buyer.map((field: FormFieldConfig) => (
-                  <div key={field.name} className={field.halfWidth ? 'col-span-1' : 'md:col-span-2'}>
-                    <label className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      {field.label}
-                    </label>
+                <div className="mt-6 grid gap-4">
+                  {formSchema.buyer.map((field: FormFieldConfig) => (
+                    <div key={field.name} className={field.halfWidth ? 'col-span-1' : 'md:col-span-2'}>
+                      <label htmlFor={field.name} className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        {field.label}
+                      </label>
 
-                    {field.type === 'select' ? (
-                      <select
-                        value={String(formData[field.name] ?? '')}
-                        onChange={(e) => handleInputChange(field.name, e.target.value)}
-                        required={field.required}
-                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none shadow-none"
-                      >
-                        <option value="">Select option</option>
-                        {field.options?.map((opt) => (
-                          <option key={opt.value} value={opt.value}>{opt.label}</option>
-                        ))}
-                      </select>
-                    ) : field.type === 'textarea' ? (
-                      <textarea
-                        rows={3}
-                        value={String(formData[field.name] ?? '')}
-                        onChange={(e) => handleInputChange(field.name, e.target.value)}
-                        required={field.required}
-                        placeholder={field.placeholder}
-                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                      />
-                    ) : (
+                      {field.type === 'select' ? (
+                        <select
+                          id={field.name}
+                          value={String(formData[field.name] ?? '')}
+                          onChange={(e) => handleInputChange(field.name, e.target.value)}
+                          required={field.required}
+                          className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none shadow-none"
+                        >
+                          <option value="">Select option</option>
+                          {field.options?.map((opt) => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                          ))}
+                        </select>
+                      ) : field.type === 'textarea' ? (
+                        <textarea
+                          id={field.name}
+                          rows={3}
+                          value={String(formData[field.name] ?? '')}
+                          onChange={(e) => handleInputChange(field.name, e.target.value)}
+                          required={field.required}
+                          placeholder={field.placeholder}
+                          className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                        />
+                      ) : (
+                        <input
+                          id={field.name}
+                          type={field.type}
+                          value={String(formData[field.name] ?? '')}
+                          onChange={(e) => handleInputChange(field.name, e.target.value)}
+                          required={field.required}
+                          placeholder={field.placeholder}
+                          className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                <fieldset className="mt-6 rounded-xl border border-[#E5DCD8] p-4">
+                  <legend className="px-2 text-sm font-semibold text-[#1F2D3D]">Client details (optional)</legend>
+                  <p className="mb-4 text-xs leading-5 text-[#516078]">
+                    The client name appears in the “Prepared for” section of the report.
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <label htmlFor="client-first-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Client first name
+                      </label>
                       <input
-                        type={field.type}
-                        value={String(formData[field.name] ?? '')}
-                        onChange={(e) => handleInputChange(field.name, e.target.value)}
-                        required={field.required}
-                        placeholder={field.placeholder}
-                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-[#F0E7E2] px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                        id="client-first-name"
+                        autoComplete="given-name"
+                        value={clientDetails.firstName}
+                        onChange={(event) => setClientDetails((previous) => ({ ...previous, firstName: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
                       />
-                    )}
+                    </div>
+                    <div>
+                      <label htmlFor="client-last-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Client last name
+                      </label>
+                      <input
+                        id="client-last-name"
+                        autoComplete="family-name"
+                        value={clientDetails.lastName}
+                        onChange={(event) => setClientDetails((previous) => ({ ...previous, lastName: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                      />
+                    </div>
                   </div>
-                ))}
-              </div>
+                </fieldset>
 
-              <fieldset className="mt-6 rounded-xl border border-[#E5DCD8] p-4">
-                <legend className="px-2 text-sm font-semibold text-[#1F2D3D]">Client details (optional)</legend>
-                <p className="mb-4 text-xs leading-5 text-[#516078]">
-                  The client name appears in the “Prepared for” section of the report.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label htmlFor="client-first-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Client first name
-                    </label>
-                    <input
-                      id="client-first-name"
-                      autoComplete="given-name"
-                      value={clientDetails.firstName}
-                      onChange={(event) => setClientDetails((previous) => ({ ...previous, firstName: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
+                <fieldset className="mt-6 rounded-xl border border-[#E5DCD8] p-4">
+                  <legend className="px-2 text-sm font-semibold text-[#1F2D3D]">Optional agency branding</legend>
+                  <p className="mb-4 text-xs leading-5 text-[#516078]">
+                    Add the details you want displayed. RoomReview branding is used if no agency logo is uploaded; a blank phone number is omitted.
+                  </p>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="sm:col-span-2">
+                      <label htmlFor="agency-logo" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Agency logo (optional)
+                      </label>
+                      <input
+                        id="agency-logo"
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        onChange={handleLogoChange}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2 text-xs text-[#1F2D3D]"
+                      />
+                      <p className="mt-1 text-[11px] text-slate-500">PNG, JPG, or WebP; maximum 64 KB.</p>
+                      {logoError && <p className="mt-1 text-xs text-red-700" role="alert">{logoError}</p>}
+                    </div>
+                    <div>
+                      <label htmlFor="agency-company-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Company name
+                      </label>
+                      <input
+                        id="agency-company-name"
+                        value={agencyBranding.companyName}
+                        onChange={(event) => setAgencyBranding((previous) => ({ ...previous, companyName: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="agency-first-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Agent first name
+                      </label>
+                      <input
+                        id="agency-first-name"
+                        value={agencyBranding.firstName}
+                        onChange={(event) => setAgencyBranding((previous) => ({ ...previous, firstName: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="agency-last-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Agent last name
+                      </label>
+                      <input
+                        id="agency-last-name"
+                        value={agencyBranding.lastName}
+                        onChange={(event) => setAgencyBranding((previous) => ({ ...previous, lastName: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="agency-phone" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
+                        Phone number
+                      </label>
+                      <input
+                        id="agency-phone"
+                        type="tel"
+                        autoComplete="tel"
+                        value={agencyBranding.phone}
+                        onChange={(event) => setAgencyBranding((previous) => ({ ...previous, phone: event.target.value }))}
+                        className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
+                      />
+                    </div>
                   </div>
-                  <div>
-                    <label htmlFor="client-last-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Client last name
-                    </label>
-                    <input
-                      id="client-last-name"
-                      autoComplete="family-name"
-                      value={clientDetails.lastName}
-                      onChange={(event) => setClientDetails((previous) => ({ ...previous, lastName: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
-                  </div>
-                </div>
-              </fieldset>
+                </fieldset>
 
-              <fieldset className="mt-6 rounded-xl border border-[#E5DCD8] p-4">
-                <legend className="px-2 text-sm font-semibold text-[#1F2D3D]">Optional agency branding</legend>
-                <p className="mb-4 text-xs leading-5 text-[#516078]">
-                  Add the details you want displayed. RoomReview branding is used if no agency logo is uploaded; a blank phone number is omitted.
-                </p>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <label htmlFor="agency-logo" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Agency logo (optional)
-                    </label>
-                    <input
-                      id="agency-logo"
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp"
-                      onChange={handleLogoChange}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2 text-xs text-[#1F2D3D]"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-500">PNG, JPG, or WebP; maximum 64 KB.</p>
-                    {logoError && <p className="mt-1 text-xs text-red-700" role="alert">{logoError}</p>}
-                  </div>
-                  <div>
-                    <label htmlFor="agency-company-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Company name
-                    </label>
-                    <input
-                      id="agency-company-name"
-                      value={agencyBranding.companyName}
-                      onChange={(event) => setAgencyBranding((previous) => ({ ...previous, companyName: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="agency-first-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Agent first name
-                    </label>
-                    <input
-                      id="agency-first-name"
-                      value={agencyBranding.firstName}
-                      onChange={(event) => setAgencyBranding((previous) => ({ ...previous, firstName: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="agency-last-name" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Agent last name
-                    </label>
-                    <input
-                      id="agency-last-name"
-                      value={agencyBranding.lastName}
-                      onChange={(event) => setAgencyBranding((previous) => ({ ...previous, lastName: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="agency-phone" className="mb-1 block text-[12px] font-semibold text-[#2A3542]">
-                      Phone number
-                    </label>
-                    <input
-                      id="agency-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      value={agencyBranding.phone}
-                      onChange={(event) => setAgencyBranding((previous) => ({ ...previous, phone: event.target.value }))}
-                      className="w-full rounded-[6px] border border-[#D9D5D1] bg-white px-3 py-2.5 text-[12px] text-[#1F2D3D] outline-none"
-                    />
-                  </div>
-                </div>
-              </fieldset>
+                {submitError && <p role="alert" className="mt-4 text-sm text-red-700">{submitError}</p>}
 
-              {submitError && <p role="alert" className="mt-4 text-sm text-red-700">{submitError}</p>}
-
-              <button
-                type="submit"
-                value={oneOffSelected ? 'one-off' : 'credits'}
-                disabled={isGenerating}
-                className="mt-8 w-full rounded-[6px] bg-[#8B0000] py-3 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#6f0000]"
-              >
-                {isGenerating ? 'Preparing your report…' : oneOffSelected ? 'Buy one postcode report for £4.50' : 'Generate Area Report'}
-              </button>
-              {!oneOffSelected && (
-                <button type="submit" value="one-off" disabled={isGenerating} className="mt-3 w-full rounded border border-[#8B0000] px-4 py-3 text-sm font-semibold text-[#8B0000]">
-                  Buy one postcode report for £4.50
+                <button
+                  type="submit"
+                  value={oneOffSelected ? 'one-off' : 'credits'}
+                  disabled={isGenerating}
+                  className="mt-8 w-full rounded-[6px] bg-[#8B0000] py-3 text-xs font-bold uppercase tracking-wide text-white transition hover:bg-[#6f0000]"
+                >
+                  {isGenerating ? 'Preparing your report…' : oneOffSelected ? 'Buy one postcode report for £4.50' : 'Generate Area Report'}
                 </button>
-              )}
-            </form>
+                {!oneOffSelected && (
+                  <button type="submit" value="one-off" disabled={isGenerating} className="mt-3 w-full rounded border border-[#8B0000] px-4 py-3 text-sm font-semibold text-[#8B0000]">
+                    Buy one postcode report for £4.50
+                  </button>
+                )}
+              </form>
+            </div>
           </div>
         </section>
 

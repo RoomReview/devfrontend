@@ -39,13 +39,24 @@ select:disabled {
   min-height: 100vh;
 }
 
+.wordpress-content {
+  overflow-wrap: anywhere;
+}
+
+.wordpress-content h1,
 .wordpress-content h2,
 .wordpress-content h3,
-.wordpress-content h4 {
+.wordpress-content h4,
+.wordpress-content h5,
+.wordpress-content h6 {
   margin-top: 1.75rem;
   color: #1a202c;
   font-weight: 700;
   line-height: 1.3;
+}
+
+.wordpress-content h1 {
+  font-size: 1.75rem;
 }
 
 .wordpress-content h2 {
@@ -91,4 +102,18 @@ select:disabled {
   border-left: 3px solid #8b0000;
   padding-left: 1rem;
   color: #5f6d7a;
+}
+
+.wordpress-content pre,
+.wordpress-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.wordpress-content th,
+.wordpress-content td {
+  border: 1px solid #e2e8f0;
+  padding: 0.5rem;
+  text-align: left;
 }

@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
@@ -25,7 +25,13 @@ import { canAccessAdminDashboard } from "@/lib/adminAccess";
 
 const AccountPage = () => {
   const navigate = useNavigate();
+  const { hash } = useLocation();
   const { user, loading, isAuthenticated } = useAuth();
+  useEffect(() => {
+    if (!loading && isAuthenticated && hash === "#my-reports") {
+      document.getElementById("my-reports")?.scrollIntoView({ block: "start" });
+    }
+  }, [loading, isAuthenticated, hash]);
   const [reports, setReports] = useState<UserScoreReport[]>([]);
   const [reportPage, setReportPage] = useState(1);
   const [reportPageCount, setReportPageCount] = useState(0);
@@ -266,13 +272,13 @@ const AccountPage = () => {
     try {
       if (
         report.order &&
-        (report.order.status === "FAILED" ||
-          report.order.status === "CANCELLED")
+        report.order.status !== "PAID"
       ) {
         const checkout = await paymentService.createCheckout(
           report.scoreReportId,
         );
         if (checkout.checkoutUrl) window.location.assign(checkout.checkoutUrl);
+        else setHistoryRefreshKey((current) => current + 1);
       } else if (report.status === "FAILED") {
         await scoreReportService.generate(report.scoreReportId);
         setHistoryRefreshKey((current) => current + 1);
@@ -708,7 +714,7 @@ const AccountPage = () => {
                 )}
               </div>
             )}
-            <div className="rounded-[24px] border border-[#E5DCD5] bg-white p-6 shadow-sm">
+            <div id="my-reports" className="scroll-mt-8 rounded-[24px] border border-[#E5DCD5] bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <H3 className="text-[#1A2B3C] mb-3">My reports</H3>
                 {!historyLoading && (
@@ -807,14 +813,13 @@ const AccountPage = () => {
                           </Small>
                         )}
                         {report.order &&
-                          (report.order.status === "FAILED" ||
-                            report.order.status === "CANCELLED") && (
+                          report.order.status !== "PAID" && (
                             <Button
                               size="sm"
                               isLoading={orderActionId === report.scoreReportId}
                               onClick={() => void retryReport(report)}
                             >
-                              Retry payment
+                              {report.order.status === "PENDING" ? "Resume payment" : "Retry payment"}
                             </Button>
                           )}
                         {(!report.order || report.order.status === "PAID") &&

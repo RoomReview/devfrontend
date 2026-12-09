@@ -7,6 +7,8 @@ export type CookiePreferences = {
   marketing: boolean;
 };
 
+export const COOKIE_PREFERENCES_CHANGED_EVENT = 'cookieyes_consent_update';
+const CONSENT_COOKIE = 'cookieyes-consent';
 const ANALYTICS_ID_COOKIE = 'roomreview_analytics_id';
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
@@ -43,7 +45,7 @@ const sanitizePath = (path: string) => (path.split(/[?#]/, 1)[0] || '/')
   .replace(/\/boroughs?\/[^/]+/gi, '/borough/:id');
 
 export const getCookiePreferences = (): CookiePreferences => {
-  const cookieYesConsent = getCookie('cookieyes-consent');
+  const cookieYesConsent = getCookie(CONSENT_COOKIE);
   if (!cookieYesConsent) return defaultCookiePreferences;
 
   const categories = new Map(
@@ -59,6 +61,20 @@ export const getCookiePreferences = (): CookiePreferences => {
     functional: categories.get('functional') === 'yes',
     marketing: categories.get('advertisement') === 'yes',
   };
+};
+
+export const hasStoredCookiePreferences = () => getCookie(CONSENT_COOKIE) !== null;
+
+export const saveCookiePreferences = (preferences: CookiePreferences) => {
+  const consent = [
+    'necessary:yes',
+    'analytics:' + (preferences.analytics ? 'yes' : 'no'),
+    'functional:' + (preferences.functional ? 'yes' : 'no'),
+    'advertisement:' + (preferences.marketing ? 'yes' : 'no'),
+  ].join(',');
+  document.cookie = CONSENT_COOKIE + "=" + encodeURIComponent(consent) + "; Max-Age=" + COOKIE_MAX_AGE + "; Path=/; SameSite=Lax";
+  if (!preferences.analytics) removeCookie(ANALYTICS_ID_COOKIE);
+  window.dispatchEvent(new Event(COOKIE_PREFERENCES_CHANGED_EVENT));
 };
 
 export const trackPageView = (path: string) => {

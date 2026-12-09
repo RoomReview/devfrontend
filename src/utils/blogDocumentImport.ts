@@ -31,7 +31,7 @@ export const extractBlogDocumentContent = async (
     const result = await mammoth.convertToHtml(
       { arrayBuffer: buffer },
       {
-        convertImage: mammoth.images.inline(async (image) => {
+        convertImage: mammoth.images.imgElement(async (image) => {
           if (!allowedImageTypes.has(image.contentType)) {
             throw new Error(
               `The DOCX contains an unsupported image format (${image.contentType}). Use PNG, JPEG, GIF, or WebP images.`,

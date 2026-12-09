@@ -26,7 +26,7 @@ import {
 const allowedWordPressTags = new Set([
   'p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i',
   'a', 'blockquote', 'br', 'figure', 'img', 'figcaption', 'hr', 'span', 'table', 'u', 's', 'del',
-  'thead', 'tbody', 'tr', 'th', 'td',
+  'thead', 'tbody', 'tr', 'th', 'td', 'pre', 'code', 'h5', 'h6',
 ]);
 const allowedWordPressImageHosts = new Set([
   'roomreview.co.uk',
@@ -109,7 +109,8 @@ const sanitizeWordPressContent = (html: string) => {
       }
     }
 
-    if (tag === 'br' || tag === 'hr' || (tag === 'img' && !attributes)) return '<' + tag + attributes + '>';
+    if (tag === 'img' && !attributes) return '';
+    if (tag === 'br' || tag === 'hr' || tag === 'img') return '<' + tag + attributes + '>';
     return '<' + tag + attributes + '>' + children + '</' + tag + '>';
   };
 
@@ -325,6 +326,16 @@ export const BlogPlatform: React.FC = () => {
             <p className="text-sm text-gray-500">
               Written by: <span className="font-semibold text-gray-700">{selectedPost.author || 'RoomReview Team'}</span>
             </p>
+            {!previewId && canManageBlogPosts(user) && (
+              <button
+                type="button"
+                disabled={loadingEditId !== null}
+                onClick={() => void openArticleEditor(selectedPost)}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:opacity-60"
+              >
+                {loadingEditId === selectedPost.id ? 'Loading article?' : 'Edit article'}
+              </button>
+            )}
           </header>
 
           {/* Hero Image */}
@@ -341,7 +352,7 @@ export const BlogPlatform: React.FC = () => {
           {/* Article Body Content */}
           {selectedPost.content ? (
             <div
-              className="wordpress-content whitespace-pre-wrap space-y-5 text-base leading-relaxed text-[#4A5568]"
+              className="wordpress-content text-base leading-relaxed text-[#4A5568]"
               dangerouslySetInnerHTML={{ __html: sanitizeWordPressContent(selectedPost.content) }}
             />
           ) : selectedPostLoading ? (
@@ -645,6 +656,7 @@ export const BlogPlatform: React.FC = () => {
             setPosts((current) => editingPost
               ? current.map((existing) => existing.id === post.id ? post : existing)
               : [post, ...current.filter((existing) => existing.id !== post.id)]);
+            setSelectedPostDetails((current) => current?.id === post.id ? post : current);
             setIsUploadEditorOpen(false);
             setEditingPost(null);
           }}

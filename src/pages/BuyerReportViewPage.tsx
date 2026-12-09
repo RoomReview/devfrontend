@@ -18,7 +18,8 @@ export const BuyerReportViewPage: React.FC = () => {
   const reportData = state?.reportData;
   const [trendData, setTrendData] = useState<TrendData>({ priceHistory: [], rentHistory: [] });
   const [trendsReady, setTrendsReady] = useState(false);
-  const preparedForName = !loading && user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '';
+  const clientName = [reportData?.clientDetails?.firstName, reportData?.clientDetails?.lastName].filter(Boolean).join(' ');
+  const preparedForName = clientName || (!loading && user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '');
 
   useEffect(() => {
     if (!state?.printAfterLoad || !reportData || loading || !trendsReady) return;

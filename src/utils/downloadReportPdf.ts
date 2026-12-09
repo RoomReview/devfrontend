@@ -74,19 +74,22 @@ export const downloadReportPdf = async (
   }
   try {
     const { default: html2pdf } = await import('html2pdf.js');
+    const pageBreakOptions = {
+      pagebreak: {
+        mode: ['css'],
+        avoid: [
+          '.buyer-report-document > main > section:not(.buyer-report-allow-page-break, .buyer-report-page-break-group)',
+          '.buyer-report-document > main > .buyer-report-page-break-group > section',
+          '.buyer-report-document > main > section:not(.buyer-report-allow-page-break, .buyer-report-page-break-group) > *',
+        ],
+      },
+    };
     const pdfBlob = await html2pdf()
       .set({
         margin: [8, 8, 10, 8],
         filename,
         image: { type: 'jpeg', quality: 0.98 },
-        pagebreak: {
-          mode: ['css'],
-          avoid: [
-            '.buyer-report-document > main > section:not(.buyer-report-allow-page-break, .buyer-report-page-break-group)',
-            '.buyer-report-document > main > .buyer-report-page-break-group > section',
-            '.buyer-report-document > main > section:not(.buyer-report-allow-page-break, .buyer-report-page-break-group) > *',
-          ],
-        },
+        ...pageBreakOptions,
         html2canvas: {
           backgroundColor: '#ffffff',
           scale: 2,

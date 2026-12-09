@@ -142,31 +142,29 @@ export const CompleteInvestorReport: React.FC<{
       
       {/* 01. HERO / HEADER */}
       <header className="relative bg-[#8B0000] text-white p-8">
-        {(onPrintReport || handleDownloadPdf) && (
-          <div className="print-hidden absolute right-8 top-8 flex items-center gap-2">
-            {onPrintReport && (
-              <button
-                type="button"
-                onClick={onPrintReport}
-                className="rounded p-2 text-rose-100 transition-colors hover:bg-white/10 hover:text-white"
-                title="Print report"
-                aria-label="Print investor report"
-              >
-                <Printer className="h-5 w-5" />
-              </button>
-            )}
+        <div className="print-hidden absolute right-8 top-8 flex items-center gap-2">
+          {onPrintReport && (
             <button
               type="button"
-              onClick={() => void handleDownloadPdf()}
-              disabled={isDownloadingPdf}
-              className="inline-flex items-center gap-2 rounded border border-rose-200 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
-              aria-label="Download investor report as PDF"
+              onClick={onPrintReport}
+              className="rounded p-2 text-rose-100 transition-colors hover:bg-white/10 hover:text-white"
+              title="Print report"
+              aria-label="Print investor report"
             >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              {isDownloadingPdf ? 'Preparing...' : 'Download PDF'}
+              <Printer className="h-5 w-5" />
             </button>
-          </div>
-        )}
+          )}
+          <button
+            type="button"
+            onClick={() => void handleDownloadPdf()}
+            disabled={isDownloadingPdf}
+            className="inline-flex items-center gap-2 rounded border border-rose-200 px-3 py-2 text-xs font-semibold text-white transition-colors hover:bg-white/10 disabled:cursor-wait disabled:opacity-60"
+            aria-label="Download investor report as PDF"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            {isDownloadingPdf ? 'Preparing...' : 'Download PDF'}
+          </button>
+        </div>
         <div className="flex justify-between text-xs uppercase text-rose-200 mb-4">
           <span>{data.reportDate}</span>
           <span>RoomReview Investment Score</span>

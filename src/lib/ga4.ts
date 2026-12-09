@@ -5,7 +5,6 @@ type Gtag = (...arguments_: unknown[]) => void;
 
 declare global {
   interface Window {
-    dataLayer?: unknown[];
     gtag?: Gtag;
   }
 }

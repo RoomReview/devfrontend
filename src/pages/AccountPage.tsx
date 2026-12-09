@@ -71,7 +71,8 @@ const AccountPage = () => {
   const [teamSuccess, setTeamSuccess] = useState<string | null>(null);
   const [invitationEmail, setInvitationEmail] = useState("");
   const [sendingInvitation, setSendingInvitation] = useState(false);
-  const canManageTeam = user?.role === "AGENCY" || user?.role === "AGENT";
+  const isAgencyOrAgent = user?.role === "AGENCY" || user?.role === "AGENT";
+  const canManageTeam = billing?.canManageTeam === true;
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -517,7 +518,7 @@ const AccountPage = () => {
                       : "Subscribe to receive monthly reports or purchase reports individually."}
               </Body>
               <p className="mt-2 text-sm font-semibold text-[#1A2B3C]">
-                Available {canManageTeam ? "shared " : ""}reports:{" "}
+                Available {isAgencyOrAgent ? "shared " : ""}reports:{" "}
                 {billing?.creditsBalance ?? 0}
                 {billing?.subscription?.status === "ACTIVE" && !billing.subscription.cycleAllowance
                   ? ` · ${billing.monthlyReportAllowance} added monthly`
@@ -535,14 +536,14 @@ const AccountPage = () => {
                   className="mt-4"
                   isLoading={subscriptionLoading}
                   onClick={() => {
-                    if (canManageTeam) {
+                    if (isAgencyOrAgent) {
                       navigate("/pricing");
                       return;
                     }
                     void startSubscription();
                   }}
                 >
-                  {canManageTeam
+                  {isAgencyOrAgent
                     ? "Choose an agency subscription"
                     : billing?.earlyAccessDiscountEligible
                       ? "First month £17.50, then £35/month"

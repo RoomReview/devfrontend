@@ -14,6 +14,7 @@ export interface ReportOrder {
 export interface BillingStatus {
   trial: { trialStartedAt: string | null; trialEndsAt: string | null };
   trialActive: boolean;
+  canManageTeam: boolean;
   creditsBalance: number;
   monthlyReportAllowance: number;
   cycleReportsRemaining: number | null;

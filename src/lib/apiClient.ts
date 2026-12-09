@@ -61,6 +61,7 @@ apiClient.interceptors.response.use(
     if (
       error.response?.status === 401 &&
       originalConfig &&
+      originalConfig.url !== '/auth/login' &&
       !originalConfig._retry
     ) {
       if (isRefreshing) {

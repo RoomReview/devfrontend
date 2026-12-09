@@ -9,12 +9,14 @@ import { GoogleIcon, FacebookIcon } from '../../components/common/Icons';
 import backgroundImage from '../../assets/bgimage.jpg';
 import { useLogin } from '@/hooks/auth/useLogin';
 import { getSafePostcodeReturnTo, SSO_REPORT_RETURN_KEY } from '@/utils/helpers';
+import { extractApiError } from '@/utils/apiError';
 import { API_BASE, ENABLE_FACEBOOK_SSO, ENABLE_GOOGLE_SSO } from '@/config/api.config';
 
 const LoginPage = () => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState('');
+  const [loginError, setLoginError] = useState('');
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { mutate: login, isPending } = useLogin();
@@ -30,6 +32,7 @@ const LoginPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setLoginError('');
 
     if (!email.includes('@')) {
       setEmailError('Please enter a valid email address');
@@ -38,7 +41,7 @@ const LoginPage = () => {
     setEmailError('');
 
     login(
-      { email, password },
+      { email: email.trim(), password },
       {
         onSuccess: () => navigate(
           teamInviteToken
@@ -47,6 +50,7 @@ const LoginPage = () => {
             ? `/pricing?checkoutPlan=${encodeURIComponent(subscriptionPlan)}`
             : returnTo ?? '/account',
         ),
+        onError: (error) => setLoginError(extractApiError(error)),
       },
     );
   };
@@ -99,6 +103,7 @@ const LoginPage = () => {
           </div>
         </div>
 
+        {loginError && <p role="alert" className="text-sm font-medium text-red-700">{loginError}</p>}
         <Button type="submit" className="w-full" disabled={isPending}>
           {isPending ? 'SIGNING IN...' : 'SIGN IN'}
         </Button>

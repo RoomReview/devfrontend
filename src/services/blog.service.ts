@@ -8,6 +8,7 @@ export interface BlogPost {
   title: string;
   excerpt: string;
   content?: string;
+  pdfFilename?: string;
   author: string;
   image: string;
   categories: string[];
@@ -20,6 +21,7 @@ export interface CreateBlogPostInput {
   excerpt: string;
   content: string;
   featuredImage?: string | null;
+  pdf?: { filename: string; base64: string } | null;
 }
 
 interface BlogPostsResponse {
@@ -58,6 +60,15 @@ export const blogService = {
       `/blog/posts/preview/${encodeURIComponent(id)}`,
     );
     return response.data.data;
+  },
+
+  getPdf: async (id: string, draft: boolean, signal: AbortSignal): Promise<Blob> => {
+    const path = draft ? '/blog/posts/preview/' : '/blog/posts/';
+    const response = await apiClient.get<Blob>(path + encodeURIComponent(id) + '/pdf', {
+      responseType: 'blob',
+      signal,
+    });
+    return response.data;
   },
 
   getPostBySlug: async (slug: string): Promise<BlogPost> => {

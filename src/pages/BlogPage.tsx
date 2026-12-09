@@ -20,8 +20,11 @@ import { canCreateBlogPost, canManageBlogPosts } from '@/lib/adminAccess';
 import BlogContentEditor from '@/components/blog/BlogContentEditor';
 import {
   extractBlogDocumentContent,
+  getBlogDocumentType,
   MAX_BLOG_DOCUMENT_SIZE,
+  readBlogPdf,
 } from '@/utils/blogDocumentImport';
+import BlogPdfAttachment from '@/components/blog/BlogPdfAttachment';
 
 const allowedWordPressTags = new Set([
   'p', 'h1', 'h2', 'h3', 'h4', 'ul', 'ol', 'li', 'strong', 'b', 'em', 'i',
@@ -355,7 +358,7 @@ export const BlogPlatform: React.FC = () => {
               className="wordpress-content text-base leading-relaxed text-[#4A5568]"
               dangerouslySetInnerHTML={{ __html: sanitizeWordPressContent(selectedPost.content) }}
             />
-          ) : selectedPostLoading ? (
+          ) : selectedPost.pdfFilename ? null : selectedPostLoading ? (
             <p role="status" className="text-sm text-gray-500">Loading article...</p>
           ) : slug || requestedPostId ? (
             <main className="mx-auto max-w-[840px] px-6 py-12" role={selectedPostError ? 'alert' : 'status'}>
@@ -369,6 +372,8 @@ export const BlogPlatform: React.FC = () => {
               )}
             </p>
           )}
+
+          {selectedPost.pdfFilename && <BlogPdfAttachment post={selectedPost} draft={Boolean(previewId)} />}
 
           {/* Social Share & Tags Footer */}
           {!previewId && <div className="space-y-6 pt-6 border-t border-gray-100">
@@ -677,6 +682,7 @@ const BlogPostEditor: React.FC<{
   const [author, setAuthor] = useState(initialPost?.author ?? 'RoomReview Editorial');
   const [excerpt, setExcerpt] = useState(initialPost?.excerpt ?? '');
   const [content, setContent] = useState(initialPost?.content ?? '');
+  const [pdf, setPdf] = useState<File | string | null>(initialPost?.pdfFilename ?? null);
   const [featuredImage, setFeaturedImage] = useState<string | null>(initialPost?.image || null);
   const [featuredImageFileName, setFeaturedImageFileName] = useState<string | null>(null);
   const [isImporting, setIsImporting] = useState(false);
@@ -692,13 +698,20 @@ const BlogPostEditor: React.FC<{
     const hasText = new DOMParser()
       .parseFromString(content, 'text/html')
       .body.textContent?.trim();
-    if (!hasText && !/<img\b/i.test(content)) {
-      setFeedback({ kind: 'error', message: 'Add some article text or an image before saving.' });
+    const hasBody = Boolean(hasText || /<img\b/i.test(content));
+    if (!hasBody && !pdf) {
+      setFeedback({ kind: 'error', message: 'Add article text, an image or a PDF before saving.' });
       return;
     }
     setIsSubmitting(true);
     try {
-      const input = { title, author, excerpt, content, featuredImage };
+      const attachment = pdf instanceof File
+        ? await readBlogPdf(pdf)
+        : pdf === null && initialPost?.pdfFilename ? null : undefined;
+      const input = {
+        title, author, excerpt, content: hasBody ? content : '', featuredImage,
+        ...(attachment !== undefined ? { pdf: attachment } : {}),
+      };
       if (initialPost) {
         const updated = await (editingWordPress
           ? blogService.updateWordPressPost(initialPost.id, { title, excerpt, content })
@@ -717,6 +730,7 @@ const BlogPostEditor: React.FC<{
       setExcerpt('');
       setContent('');
       setFeaturedImage(null);
+      setPdf(null);
     } catch (error) {
       setFeedback({ kind: 'error', message: extractApiError(error) });
     } finally {
@@ -818,6 +832,12 @@ const BlogPostEditor: React.FC<{
     setFeedback(null);
     setIsImporting(true);
     try {
+      if (getBlogDocumentType(file) === 'pdf') {
+        if (editingWordPress) throw new Error('PDF attachments are available for RoomReview articles.');
+        setPdf(file);
+        if (!title.trim()) setTitle(file.name.replace(/\.pdf$/i, '').trim());
+        return;
+      }
       const importedContent = await extractBlogDocumentContent(file);
 
       setTitle(file.name.replace(/\.(docx|pdf)$/i, '').trim());
@@ -873,14 +893,28 @@ const BlogPostEditor: React.FC<{
               <input
                 id="blog-draft-file"
                 type="file"
-                accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                accept={editingWordPress ? '.docx' : '.docx,.pdf'}
                 onChange={handleDocumentImport}
-                disabled={isImporting || isSubmitting}
+                disabled={isImporting || isSubmitting || Boolean(savedDraft)}
                 className="block w-full rounded-xl border border-gray-300 px-4 py-3 text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:font-semibold file:text-gray-700"
               />
               <p className="mt-1 text-xs text-[#5F6D7A]">
-                DOCX text and images, or PDF pages as images, up to {MAX_BLOG_DOCUMENT_SIZE / 1024 / 1024} MB.
+                {editingWordPress ? 'Import DOCX text and images.' : 'Import editable DOCX text and images, or attach an original PDF.'}
+                {' '}Maximum {MAX_BLOG_DOCUMENT_SIZE / 1024 / 1024} MB.
               </p>
+              {pdf && (
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-300 p-2">
+                  <p className="break-all text-sm">PDF attachment: {pdf instanceof File ? pdf.name : pdf}</p>
+                  <button
+                    type="button"
+                    onClick={() => setPdf(null)}
+                    disabled={Boolean(savedDraft) || isSubmitting || isImporting}
+                    className="text-sm font-semibold text-[#8B0000] underline"
+                  >
+                    Remove PDF
+                  </button>
+                </div>
+              )}
               {isImporting && (
                 <p className="mt-2 text-sm text-gray-600" role="status">
                   Importing document content and images...

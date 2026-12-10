@@ -29,6 +29,8 @@ const PricingPage = () => {
   const [processingPlan, setProcessingPlan] = useState<string | null>(null);
   const [earlyAccessDiscountEligible, setEarlyAccessDiscountEligible] = useState(false);
   const [promoCode, setPromoCode] = useState('');
+  const [promoFeedback, setPromoFeedback] = useState<{ applied: true } | { applied: false; message: string } | null>(null);
+  const [isCheckingPromo, setIsCheckingPromo] = useState(false);
   const [billingLoaded, setBillingLoaded] = useState(false);
   const handledCheckoutPlan = useRef<string | null>(null);
   const planQuery = useQuery({
@@ -93,6 +95,21 @@ const PricingPage = () => {
     void startCheckout(planId);
   };
 
+  const applyPromoCode = async () => {
+    const code = promoCode.trim();
+    if (!code || isCheckingPromo || processingPlan !== null) return;
+    setIsCheckingPromo(true);
+    setPromoFeedback(null);
+    try {
+      await paymentService.validateSubscriptionPromoCode(code);
+      setPromoFeedback({ applied: true });
+    } catch (error) {
+      setPromoFeedback({ applied: false, message: extractApiError(error) });
+    } finally {
+      setIsCheckingPromo(false);
+    }
+  };
+
   return (
   <main className="min-h-screen bg-[#F8F4F1] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
     <div className="mx-auto max-w-6xl">
@@ -112,11 +129,43 @@ const PricingPage = () => {
       </section>
 
       {earlyAccessDiscountEligible && (
-        <label className="mx-auto mt-6 block max-w-xs text-sm font-semibold">
-          First-month promo code
-          <input value={promoCode} onChange={(event) => setPromoCode(event.target.value)}
-            maxLength={80} className="mt-2 block w-full rounded-lg border border-[#E5DCD5] px-3 py-2" />
-        </label>
+        <form className="mx-auto mt-6 max-w-sm text-sm" onSubmit={(event) => {
+          event.preventDefault();
+          void applyPromoCode();
+        }}>
+          <label htmlFor="first-month-promo" className="font-semibold">First-month promo code</label>
+          <div className="mt-2 flex gap-2">
+            <input
+              id="first-month-promo"
+              value={promoCode}
+              onChange={(event) => {
+                setPromoCode(event.target.value);
+                setPromoFeedback(null);
+              }}
+              disabled={isCheckingPromo || processingPlan !== null}
+              aria-describedby={promoFeedback ? 'promo-feedback' : undefined}
+              aria-invalid={promoFeedback?.applied === false}
+              maxLength={80}
+              className="min-w-0 flex-1 rounded-lg border border-[#E5DCD5] bg-white px-3 py-2"
+            />
+            <button
+              type="submit"
+              disabled={!promoCode.trim() || isCheckingPromo || promoFeedback?.applied || processingPlan !== null}
+              className="rounded-lg border border-[#A20B0B] px-4 py-2 font-semibold text-[#A20B0B] enabled:hover:bg-white disabled:opacity-60"
+            >
+              {isCheckingPromo ? 'Checking…' : 'Apply'}
+            </button>
+          </div>
+          {promoFeedback?.applied && (
+            <p id="promo-feedback" role="status" className="mt-2 flex items-center gap-1.5 font-medium text-emerald-800">
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" />
+              Code applied. 50% off your first payment.
+            </p>
+          )}
+          {promoFeedback?.applied === false && (
+            <p id="promo-feedback" role="alert" className="mt-2 text-red-700">{promoFeedback.message}</p>
+          )}
+        </form>
       )}
       <div id="pricing-plans" className="mt-10 grid scroll-mt-8 items-stretch gap-5 sm:grid-cols-2 xl:grid-cols-4">
         {planQuery.isPending && <p role="status" className="col-span-full text-center text-slate-600">Loading subscription plans…</p>}
@@ -194,7 +243,7 @@ const PricingPage = () => {
             <button
               type="button"
               onClick={() => handleBuySubscription(id)}
-              disabled={processingPlan !== null}
+              disabled={processingPlan !== null || isCheckingPromo}
               className="mt-auto block w-full rounded-lg bg-[#A20B0B] px-5 py-3 text-center text-sm font-bold text-white transition-colors hover:bg-[#810707] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A20B0B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-70"
             >
               {processingPlan === id ? 'Redirecting to checkout...' : 'Buy Subscription'}

@@ -114,6 +114,10 @@ export const paymentService = {
     return response.data.data;
   },
 
+  validateSubscriptionPromoCode: async (promoCode: string): Promise<void> => {
+    await apiClient.post('/payments/subscription/promo-code', { promoCode });
+  },
+
   createSubscriptionCheckout: async (planId?: string, promoCode?: string): Promise<string | null> => {
     const response = await apiClient.post<{ data: { checkoutUrl: string | null } }>(
       '/payments/subscription/checkout',

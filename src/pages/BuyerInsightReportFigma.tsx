@@ -459,6 +459,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           .buyer-report-summary { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
           .buyer-report-summary-image { min-height: 220px !important; }
           .buyer-report-score-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+          .buyer-report-score-content { grid-template-columns: minmax(0, 1fr); }
           .buyer-report-chart { height: 140px !important; }
           .buyer-report-end { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; }
           .buyer-report-end .report-attribution,
@@ -634,7 +635,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
                 </div>
               </div>
 
-              <div className="mt-6 grid gap-6 sm:grid-cols-[180px_1fr] sm:items-center">
+              <div className="buyer-report-score-content mt-6 grid gap-6 sm:grid-cols-[180px_1fr] sm:items-center">
                 <div className="flex items-center justify-center">
                   <div className="relative h-[160px] w-[160px]">
                     <svg className="h-full w-full -rotate-90" viewBox="0 0 120 120">

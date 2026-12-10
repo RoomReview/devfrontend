@@ -860,9 +860,9 @@ const BlogPostEditor: React.FC<{
         role="dialog"
         aria-modal="true"
         aria-labelledby="blog-editor-title"
-        className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white p-4 shadow-xl sm:p-6"
+        className="my-auto max-h-[calc(100vh-2rem)] w-full max-w-6xl overflow-y-auto rounded-2xl bg-white px-4 pb-4 shadow-xl sm:px-6 sm:pb-6"
       >
-        <div className="mb-5 flex items-start justify-between gap-4">
+        <div className="mb-5 flex items-start justify-between gap-4 pt-4 sm:pt-6">
           <div>
             <h2 id="blog-editor-title" className="text-2xl font-extrabold text-[#1A202C]">
               {initialPost ? 'Edit published article' : 'Create blog draft'}

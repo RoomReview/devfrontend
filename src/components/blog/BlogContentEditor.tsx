@@ -533,7 +533,11 @@ const BlogContentEditor = ({
       onMouseMove={handleEditorMouseMove}
       onMouseLeave={() => setDraggedBlock(null)}
     >
-      <div className="flex flex-wrap items-center gap-1 border-b border-gray-200 bg-gray-50 p-2">
+      <div
+        role="group"
+        aria-label="Article formatting"
+        className="sticky top-0 z-[60] flex flex-wrap items-center gap-1 border-b border-gray-200 bg-gray-50 p-2"
+      >
         <button
           type="button"
           aria-label="Heading"

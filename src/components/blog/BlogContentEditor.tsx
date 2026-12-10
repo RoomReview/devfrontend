@@ -114,6 +114,7 @@ const allowedImageTypes = new Set([
   'image/gif',
   'image/webp',
 ]);
+const imageSizePresets = ['100%', '75%', '50%', '25%'];
 
 const normalizeImageWidth = (width: string | null | undefined) =>
   normalizeImageDimension(width) ??
@@ -168,6 +169,7 @@ const BlogContentEditor = ({
   const editorContainer = useRef<HTMLDivElement>(null);
   const resizeCleanup = useRef<(() => void) | null>(null);
   const [selectionVersion, setSelectionVersion] = useState(0);
+  const [customImagePercent, setCustomImagePercent] = useState<string | null>(null);
   const [selectedImageBox, setSelectedImageBox] = useState<{
     left: number;
     top: number;
@@ -183,7 +185,10 @@ const BlogContentEditor = ({
     content: value,
     editable: !disabled,
     onUpdate: ({ editor: currentEditor }) => onChange(currentEditor.getHTML()),
-    onSelectionUpdate: () => setSelectionVersion((version) => version + 1),
+    onSelectionUpdate: () => {
+      setSelectionVersion((version) => version + 1);
+      setCustomImagePercent(null);
+    },
     editorProps: {
       attributes: {
         class:
@@ -224,10 +229,12 @@ const BlogContentEditor = ({
     };
 
     const frame = requestAnimationFrame(updateSelectedImageBox);
+    editor.on('update', updateSelectedImageBox);
     window.addEventListener('resize', updateSelectedImageBox);
     window.addEventListener('scroll', updateSelectedImageBox, true);
     return () => {
       cancelAnimationFrame(frame);
+      editor.off('update', updateSelectedImageBox);
       window.removeEventListener('resize', updateSelectedImageBox);
       window.removeEventListener('scroll', updateSelectedImageBox, true);
     };
@@ -398,6 +405,20 @@ const BlogContentEditor = ({
   };
 
   const imageSelected = editor.isActive('image');
+  const setImageProportion = (width: string) => {
+    editor.chain().focus().updateAttributes('image', { width, height: null }).run();
+    setCustomImagePercent(null);
+  };
+
+  const applyCustomImagePercent = () => {
+    const value = customImagePercent?.trim().replace(/%$/, '').trim() ?? '';
+    const percent = Number(value);
+    if (!/^\d+(?:\.\d+)?$/.test(value) || percent <= 0 || percent > 100) {
+      onError('Enter a percentage greater than 0 and up to 100.');
+      return;
+    }
+    setImageProportion(`${value}%`);
+  };
   const currentFontSize = normalizeFontSize(
     editor.getAttributes('textStyle').fontSize,
   );
@@ -653,23 +674,45 @@ const BlogContentEditor = ({
           disabled={disabled}
           onChange={handleImageSelection}
         />
-        {(['100%', '75%', '50%'] as const).map((width) => (
-          <button
-            key={width}
-            type="button"
-            aria-label={`Set image width to ${width}`}
-            title={`Image width ${width}`}
-            className={buttonClass(
-              imageSelected && editor.getAttributes('image').width === width,
-            )}
-            disabled={disabled || !imageSelected}
-            onClick={() =>
-              editor.chain().focus().updateAttributes('image', { width }).run()
+        <select
+          aria-label="Image size"
+          className={buttonClass()}
+          disabled={disabled || !imageSelected}
+          value=""
+          onChange={(event) => {
+            const size = event.target.value;
+            if (size === 'custom') {
+              const width = editor.getAttributes('image').width as string | undefined;
+              setCustomImagePercent(width?.endsWith('%') ? width.slice(0, -1) : '');
+            } else {
+              setImageProportion(size);
             }
-          >
-            {width}
-          </button>
-        ))}
+          }}
+        >
+          <option value="" disabled>Image size</option>
+          {imageSizePresets.map((size) => <option key={size} value={size}>{size}</option>)}
+          <option value="custom">Custom %…</option>
+        </select>
+        {customImagePercent !== null && imageSelected && !disabled && (
+          <div className="inline-flex items-center gap-1">
+            <input
+              aria-label="Custom image percentage"
+              inputMode="decimal"
+              placeholder="e.g. 62%"
+              className="h-9 w-24 rounded-md border border-gray-300 bg-white px-2 text-sm"
+              value={customImagePercent}
+              onChange={(event) => setCustomImagePercent(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  applyCustomImagePercent();
+                }
+                if (event.key === 'Escape') setCustomImagePercent(null);
+              }}
+            />
+            <button type="button" className={buttonClass()} onClick={applyCustomImagePercent}>Apply</button>
+          </div>
+        )}
         <button
           type="button"
           aria-label="Align image left"

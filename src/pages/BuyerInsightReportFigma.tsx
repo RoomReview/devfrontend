@@ -460,7 +460,7 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
           .buyer-report-summary-image { min-height: 220px !important; }
           .buyer-report-score-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
           .buyer-report-chart { height: 140px !important; }
-          .buyer-report-end { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: start; }
+          .buyer-report-end { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); align-items: stretch; }
           .buyer-report-end .report-attribution,
           .buyer-report-pdf-attribution { display: block; margin-top: 12px; padding: 0; border: 0; text-align: left; font-size: 11px; }
           .buyer-report-score-value { transform: translateY(-8px); }
@@ -869,8 +869,8 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
             </div>
           </section>
 
-          {/* TRANSPORT, DEMOGRAPHICS & AREA COMPARISON */}
-          <section className="buyer-report-page-break-group grid gap-6 xl:grid-cols-3">
+          {/* TRANSPORT AND DEMOGRAPHICS */}
+          <section className="buyer-report-page-break-group grid gap-6 md:grid-cols-2">
             {/* TRANSPORT */}
             <section className="rounded-[22px] border border-[#E5DCD8] bg-white p-5 shadow-sm flex flex-col justify-between">
               <div>
@@ -935,67 +935,62 @@ export const BuyerInsightReportFigma: React.FC<BuyerInsightReportFigmaProps> = (
                 </div>
               )}
             </section>
-
-            {/* AREA DATA SNAPSHOT */}
-            <section className="rounded-[6px] border border-[#E7E9EE] bg-[#F8EFEA] p-[14px] shadow-none flex flex-col justify-between">
-              <div>
-                <div className="mb-[10px] text-[10px] font-bold uppercase tracking-[0.5px] text-[#0B1733]">
-                  AREA DATA SNAPSHOT <span className="font-normal text-[#657085]">({reportPostcode})</span>
-                </div>
-                <div className="overflow-hidden text-[9px]">
-                  <table className="w-full table-fixed border-separate border-spacing-0 text-left">
-                    <thead>
-                      <tr>
-                        <th className="w-2/3 pb-[6px] text-left text-[9px] font-semibold text-[#657085]">Metric</th>
-                        <th className="w-1/3 pb-[6px] text-right text-[9px] font-semibold text-[#657085]">Value</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(reportData?.areaSnapshot ?? []).map(({ metric, value }) => (
-                        <tr key={metric} className="border-t border-[#E7E9EE]">
-                          <td className="break-words py-[5px] text-[#657085]">{metric}</td>
-                          <td className="break-words py-[5px] text-right font-semibold tabular-nums text-[#0B1733]">{value}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  {!reportData?.areaSnapshot?.length && <p className="pt-2 text-[10px] text-slate-500">No area metrics are available for this postcode.</p>}
-                </div>
-              </div>
-            </section>
           </section>
 
-          {additionalDataPanels.length > 0 && (
-            <section className="buyer-report-page-break-group grid gap-6 xl:grid-cols-3">
-              {additionalDataPanels.map(({ icon: Icon, panel }) => (
-                <section key={panel.title} className="rounded-[22px] border border-[#E5DCD8] bg-white p-5 shadow-sm">
-                  <div className="mb-4 flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F8EFEA] text-[#8B0000]">
-                      <Icon className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">{panel.title}</div>
-                    </div>
+          <section className={`buyer-report-page-break-group grid gap-6 ${additionalDataPanels.length === 2 ? 'lg:grid-cols-3' : additionalDataPanels.length === 1 ? 'md:grid-cols-2' : ''}`}>
+            {additionalDataPanels.map(({ icon: Icon, panel }) => (
+              <section key={panel.title} className="rounded-[22px] border border-[#E5DCD8] bg-white p-5 shadow-sm">
+                <div className="mb-4 flex items-center gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-[#F8EFEA] text-[#8B0000]">
+                    <Icon className="h-5 w-5" />
                   </div>
-                  <p className="text-[12px] leading-[1.6] text-slate-600">{panel.summary}</p>
-                  <div className="mt-4 space-y-2.5">
-                    {panel.metrics.map(({ label, value, detail }) => (
-                      <div key={`${panel.title}-${label}`} className="rounded-[12px] border border-[#E8DED9] bg-[#FAF8F5] p-2.5">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</span>
-                          <span className="text-[12px] font-bold text-[#1B2430]">{value}</span>
-                        </div>
-                        {detail ? <p className="mt-1 text-[10px] text-slate-500">{detail}</p> : null}
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">{panel.title}</div>
+                  </div>
+                </div>
+                <p className="text-[12px] leading-[1.6] text-slate-600">{panel.summary}</p>
+                <div className="mt-4 space-y-2.5">
+                  {panel.metrics.map(({ label, value, detail }) => (
+                    <div key={`${panel.title}-${label}`} className="rounded-[12px] border border-[#E8DED9] bg-[#FAF8F5] p-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-slate-500">{label}</span>
+                        <span className="text-[12px] font-bold text-[#1B2430]">{value}</span>
                       </div>
+                      {detail ? <p className="mt-1 text-[10px] text-slate-500">{detail}</p> : null}
+                    </div>
+                  ))}
+                  {!panel.metrics.length && (
+                    <p className="text-[11px] text-slate-500">No additional data is available for this category yet.</p>
+                  )}
+                </div>
+              </section>
+            ))}
+            <section className="rounded-[22px] border border-[#E5DCD8] bg-white p-5 shadow-sm">
+              <div className="mb-4 text-[10px] font-bold uppercase tracking-[0.2em] text-slate-500">
+                Area data snapshot <span className="font-normal tracking-normal">({reportPostcode})</span>
+              </div>
+              {reportData?.areaSnapshot?.length ? (
+                <table className="w-full table-fixed border-collapse text-left text-[12px]">
+                  <thead>
+                    <tr className="text-[11px] text-slate-500">
+                      <th scope="col" className="w-2/3 pb-2 font-semibold">Metric</th>
+                      <th scope="col" className="w-1/3 pb-2 text-right font-semibold">Value</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {reportData.areaSnapshot.map(({ metric, value }) => (
+                      <tr key={metric} className="border-t border-[#E8DED9]">
+                        <td className="break-words py-2 pr-3 text-slate-600">{metric}</td>
+                        <td className="break-words py-2 text-right font-semibold tabular-nums text-[#0B1733]">{value}</td>
+                      </tr>
                     ))}
-                    {!panel.metrics.length && (
-                      <p className="text-[11px] text-slate-500">No additional data is available for this category yet.</p>
-                    )}
-                  </div>
-                </section>
-              ))}
+                  </tbody>
+                </table>
+              ) : (
+                <p className="text-[12px] leading-[1.6] text-slate-600">No area metrics are available for this postcode.</p>
+              )}
             </section>
-          )}
+          </section>
 
           {/* LOCAL INSIGHT & ABOUT THIS REPORT */}
           <section className="buyer-report-end grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
